@@ -1,16 +1,17 @@
-/** Shared deterministic circuit geometry and race rules. Distances are world units. */
-export const WORLD = { width: 1600, height: 1100 };
-export const ROAD_WIDTH = 112;
+/** Race centerline follows the recorded OSM path segments without spline shortcuts. */
+import { CAMPUS } from './campus.js';
+export const WORLD = CAMPUS.world;
+export const ROAD_WIDTH = 22;
 export const LAPS = 3;
-export const PACES = { rookie: { label: 'Campus cruise', speed: 144 }, club: { label: 'Club race', speed: 180 }, pro: { label: 'Grand Prix', speed: 214 } };
-const anchors = [[410,880],[235,840],[160,670],[210,480],[170,285],[300,175],[550,175],[715,240],[920,175],[1190,175],[1380,310],[1380,510],[1220,605],[1060,490],[860,470],[755,615],[890,770],[1150,815],[1270,900],[1080,970],[790,920],[610,865]];
+export const PACES = { rookie: { label: 'Campus cruise', speed: 72 }, club: { label: 'Club race', speed: 92 }, pro: { label: 'Grand Prix', speed: 116 } };
 const mod = (a,b) => ((a%b)+b)%b;
-function spline(a,b,c,d,t){ return .5*((2*b)+(-a+c)*t+(2*a-5*b+4*c-d)*t*t+(-a+3*b-3*c+d)*t*t*t); }
 export function makeTrack(){
-  const points=[];
-  for(let i=0;i<anchors.length;i++) for(let j=0;j<20;j++){
-    const p=[-1,0,1,2].map(n=>anchors[mod(i+n,anchors.length)]), t=j/20;
-    points.push({x:spline(p[0][0],p[1][0],p[2][0],p[3][0],t),y:spline(p[0][1],p[1][1],p[2][1],p[3][1],t)});
+  const anchors = CAMPUS.route.points, points = [];
+  // Densify straight mapped segments; interpolating splines would cut across lawns/buildings.
+  for (let i=0;i<anchors.length;i++) {
+    const a=anchors[i],b=anchors[(i+1)%anchors.length];
+    const count=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/8));
+    for(let j=0;j<count;j++) points.push({x:a[0]+(b[0]-a[0])*j/count,y:a[1]+(b[1]-a[1])*j/count});
   }
   let length=0;
   const segments=points.map((a,i)=>{const b=points[(i+1)%points.length],dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);const s={a,b,dx,dy,len,start:length};length+=len;return s;});

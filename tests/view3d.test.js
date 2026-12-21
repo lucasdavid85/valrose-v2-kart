@@ -9,8 +9,8 @@ test('chase camera stays behind the kart and looks forward throughout the circui
     const car = atDistance(distance), pose = chasePose(car, aspect);
     const forward = new THREE.Vector3(Math.cos(car.angle), 0, Math.sin(car.angle));
     const position = new THREE.Vector3(car.x, 0, car.y);
-    assert.ok(pose.position.clone().sub(position).dot(forward) < -100);
-    assert.ok(pose.target.clone().sub(position).dot(forward) > 80);
+    assert.ok(pose.position.clone().sub(position).dot(forward) < -60);
+    assert.ok(pose.target.clone().sub(position).dot(forward) > 50);
     const camera = new THREE.PerspectiveCamera(62, aspect, 1, 7000);
     camera.position.copy(pose.position); camera.lookAt(pose.target); camera.updateMatrixWorld();
     const projectedKart = new THREE.Vector3(car.x, 12, car.y).project(camera);
@@ -38,8 +38,8 @@ test('3D kart front follows the physics heading and its body clears the road', (
   for (const angle of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
     kart.rotation.y = -angle; kart.updateMatrixWorld(true);
     const nose = kart.localToWorld(new THREE.Vector3(19, 5, 0));
-    assert.ok(Math.abs(nose.x - 19 * Math.cos(angle)) < 1e-8);
-    assert.ok(Math.abs(nose.z - 19 * Math.sin(angle)) < 1e-8);
+    assert.ok(Math.abs(nose.x - 5.7 * Math.cos(angle)) < 1e-8);
+    assert.ok(Math.abs(nose.z - 5.7 * Math.sin(angle)) < 1e-8);
   }
   assert.ok(new THREE.Box3().setFromObject(kart).min.y >= -.001);
 });

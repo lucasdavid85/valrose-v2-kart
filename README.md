@@ -1,12 +1,12 @@
 # Valrose Kart 🏁
 
-A self-contained **3D campus kart racer with a chase camera** for desktop and phone browsers. Race three AI opponents around a **stylized Valrose-inspired circuit**, complete three laps, and compete for a podium and the fastest local time.
+A self-contained **3D campus kart racer with a chase camera** for desktop and phone browsers. Race three AI opponents along a **1.14 km loop of mapped paths inside Valrose campus**, complete three laps, and compete for a podium and the fastest local time.
 
 ## 3D racing
 
-Drive modeled karts through a low-poly campus with château towers, buildings, trees, and distant hills. The default chase camera follows your kart; the **Camera** button switches to an elevated overview. A minimap shows all four racers. Desktop and touch controls, three-lap races, and local leaderboards work as before.
+Drive modeled karts along real mapped campus paths, past the Grand Château gardens, chemistry and mathematics buildings, and the Petit Château. Buildings use their mapped footprints. See the [route map and geographic sources](docs/campus-map.md). The default chase camera follows your kart; the **Camera** button switches to an elevated overview. A minimap shows all four racers. Desktop and touch controls, three-lap races, and local leaderboards work as before.
 
-The 3D view uses WebGL. If it cannot start, the game displays a notice and uses the original 2D view. If the graphics context is interrupted during a race, the game pauses and offers the 2D view; reload to restore 3D. Scenery is decorative: the existing road and off-road physics remain unchanged.
+The 3D view uses WebGL. If it cannot start, the game displays a notice and uses the original 2D view. If the graphics context is interrupted during a race, the game pauses and offers the 2D view; reload to restore 3D. Trees and architecture remain stylized, and terrain is flat. The player cannot drive through mapped buildings or outside the campus boundary. Karts and handling are scaled for the narrower paths.
 
 ## Streamlit website and cloud deployment
 
@@ -72,11 +72,13 @@ Pick a driver name, kart color, and pace. Stay on the road: grass slows your kar
 
 ## Competition
 
+The campus circuit has its own leaderboard. Times from the earlier fictional circuit remain stored separately and are not compared with this route.
+
 Four karts race together: one human and three AI opponents. After the human finishes, the independent AI simulation is advanced to its finish to produce complete podium times. You can view the finishing order, race again, or return to the garage.
 
 For a local competition, players take turns using distinct driver names in the same browser. The leaderboard keeps each driver's fastest time for each difficulty, and up to 500 recent race results are stored in browser `localStorage`. Export race history as CSV to share results. Clearing browser data removes saved scores; private browsing may not retain them. If storage is unavailable, export results before leaving the session.
 
-This version has **no shared server, accounts, or online multiplayer**. Leaderboards are local to the browser and are intended for friendly competition, not tamper-proof rankings. The map is an original artistic interpretation, not a geographically accurate campus map. It is an unofficial game, with no university affiliation implied.
+This version has **no shared server, accounts, or online multiplayer**. Leaderboards are local to the browser and are intended for friendly competition, not tamper-proof rankings. The circuit follows OpenStreetMap path coordinates; building footprints are mapped, while road widths, vegetation, façades and race furniture are stylized. This is not a surveyed or complete digital replica of campus. It is an unofficial game, with no university affiliation implied.
 
 ## Project structure
 
@@ -87,9 +89,13 @@ src/game.js         Input, physics, AI, persistence, minimap and 2D fallback
 src/view3d.js       3D campus, kart models and chase/overview cameras
 src/vendor/         Bundled Three.js r160 module and MIT license
 streamlit_embed.py  Self-contained HTML and JavaScript module packaging
-src/race.js         Circuit geometry and deterministic race rules
+src/race.js         Mapped circuit geometry and deterministic race rules
+src/campus-data.js  ODbL geographic database with OSM source IDs
+src/campus.js       Campus boundary, path and building geometry helpers
+docs/campus-map.md  Route preview, provenance, licensing and accuracy limits
 tests/race.test.js   Geometry, lap validation, ranking and timing tests
 tests/view3d.test.js Camera framing and 3D scene/model checks
+tests/campus.test.js Path alignment, footprint clearance and geographic checks
 tests/test_streamlit_embed.py  Embedded module dependency checks
 ```
 
@@ -113,4 +119,4 @@ Upload `index.html`, `style.css`, and the `src/` directory to any static host (f
 
 ## Possible next steps
 
-An accurate campus map, sound effects, a shared competition API, and real-time multiplayer can be added separately. The current version is a complete local single-player game with AI racing and turn-taking competition.
+Surveyed elevations, detailed campus façades, sound effects, a shared competition API, and real-time multiplayer can be added separately. The current version is a complete local single-player game with AI racing and turn-taking competition.

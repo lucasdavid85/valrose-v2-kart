@@ -17,6 +17,8 @@ def game_html() -> str:
     css = (ROOT / "style.css").read_text(encoding="utf-8")
     modules = {
         "valrose-race": "src/race.js",
+        "valrose-campus": "src/campus.js",
+        "valrose-campus-data": "src/campus-data.js",
         "valrose-view3d": "src/view3d.js",
         "valrose-three": "src/vendor/three.module.min.js",
     }
@@ -25,6 +27,8 @@ def game_html() -> str:
         source = (ROOT / path).read_text(encoding="utf-8")
         for original, name in (
             ("./race.js", "valrose-race"),
+            ("./campus.js", "valrose-campus"),
+            ("./campus-data.js", "valrose-campus-data"),
             ("./view3d.js", "valrose-view3d"),
             ("./vendor/three.module.min.js", "valrose-three"),
         ):

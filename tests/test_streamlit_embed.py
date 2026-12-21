@@ -15,7 +15,7 @@ class EmbeddedGameTests(unittest.TestCase):
         imports = json.loads(re.search(r'<script type="importmap">(.*?)</script>', html).group(1))["imports"]
         entry = re.search(r'<script type="module" src="([^"]+)"', html).group(1)
         self.assertLess(html.index('type="importmap"'), html.index('type="module"'))
-        self.assertEqual(len(imports), 3)
+        self.assertEqual(len(imports), 5)
         for url in [entry, *imports.values()]:
             self.assertTrue(url.startswith('data:text/javascript;base64,'))
             source = base64.b64decode(url.split(',', 1)[1]).decode()
@@ -24,7 +24,7 @@ class EmbeddedGameTests(unittest.TestCase):
         self.assertNotIn('href="style.css"', html)
         self.assertNotIn('src="src/game.js"', html)
         self.assertIn('id="camera-button"', html)
-        self.assertLess(len(html), 1_100_000)
+        self.assertLess(len(html), 1_250_000)
 
 
 if __name__ == '__main__':

@@ -1,0 +1,33 @@
+# Valrose campus circuit
+
+The circuit is a **1,142.4 metre closed loop on mapped internal campus paths**. It starts just inside the main entrance, follows the western garden path toward the Grand Château gardens, passes the chemistry buildings, loops toward the Cimiez side beside mathematics, then returns via the Petit Château area to the entrance. Public streets, stairs and the narrow passage beside the library are excluded from the racing loop.
+
+![Campus circuit, north up](campus-route.png)
+
+## Geographic source and license
+
+The geographic database in `src/campus-data.js` is derived from **© OpenStreetMap contributors**, retrieved on 2026-12-21 via Overpass. It is distributed under the **Open Data Commons Open Database License (ODbL) 1.0**:
+
+- Attribution and source: https://www.openstreetmap.org/copyright
+- License: https://opendatacommons.org/licenses/odbl/1-0/
+- Campus boundary: https://www.openstreetmap.org/way/257231875
+- Campus map: https://www.openstreetmap.org/#map=18/43.7170/7.2675
+
+The distributed database contains the campus polygon, internal paths, building footprints and heights, race vertices, original OSM route node IDs, and a source way ID for each route edge. The on-screen attribution links to the source license. The preview above is a produced map using that database. The ODbL applies to the geographic database; it does not assign a license to unrelated game code.
+
+The [university's official 2024 campus plan](https://univ-cotedazur.fr/medias/fichier/plan-du-campus-2024-web-red_1716798399514-pdf) was consulted for landmark names and campus context. Its artwork is not included in the game. Geographic geometry comes from OpenStreetMap, not from tracing the university artwork.
+
+## Projection and route selection
+
+Coordinates use a local equirectangular projection centered on latitude 43.717 and longitude 7.2675. Longitude distances use `111320 * cos(latitude)` metres per degree; latitude uses `111320` metres per degree. The world uses five game units per metre, with north at the top. Projection origin and offsets are retained in the database.
+
+The selected route connects original path nodes. `race.js` only subdivides those straight segments; it deliberately does not spline between distant anchors, which would cut across lawns and buildings. Tests compare all generated track samples with the mapped paths and check the campus boundary, building clearance, source IDs, loop length and intersections.
+
+## Gameplay adaptations and limits
+
+- Route centerlines and building footprints are map-based, not surveyed or verified on site. OpenStreetMap may be incomplete or out of date.
+- The 4.4 metre racing strip is a gameplay width, not a claim about actual path widths. Narrower background paths and stairs are visible as scenery.
+- Buildings are stylized extrusions of mapped footprints; mapped heights are used when present, otherwise an eight-metre fallback is used. Roof details, trees, race markings and the start gantry are decorative.
+- Terrain is flat. Campus slopes, steps, detailed façades, gates and temporary closures are not recreated. No real-world kart access is implied.
+- Kart scale, acceleration and steering were adjusted for the narrower circuit. Building footprints and the campus boundary block the player.
+- This route has a separate local leaderboard (`valrose-kart.valrose-paths.v2`). Old circuit scores remain stored under their original key and are not compared with new times.
