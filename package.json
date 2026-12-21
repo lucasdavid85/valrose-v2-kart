@@ -4,5 +4,5 @@
   "private": true,
   "type": "module",
   "description": "A playable campus kart racer for desktop and mobile browsers",
-  "scripts": { "start": "python3 -m http.server 8000 --bind 0.0.0.0", "test": "node --test", "check": "node --check src/game.js && node --check src/race.js" }
+  "scripts": { "start": "python3 -m http.server 8000 --bind 0.0.0.0", "test": "node --test", "check": "node --check src/game.js && node --check src/race.js && node --check src/view3d.js" }
 }

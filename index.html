@@ -11,10 +11,10 @@
 </head>
 <body>
   <main id="game">
-    <canvas id="track" tabindex="0" aria-label="Top-down Valrose campus racing circuit. Use arrow keys or W A S D to drive."></canvas>
+    <canvas id="track" tabindex="0" aria-label="3D Valrose campus racing circuit with a chase camera. Use arrow keys or W A S D to drive."></canvas>
     <header class="topbar">
       <a class="brand" href="./" aria-label="Valrose Kart home"><span class="brand-mark">V<span>／</span>K</span><span>VALROSE <b>KART</b><small>CAMPUS GRAND PRIX</small></span></a>
-      <div class="top-actions"><button id="leaderboard-button" class="quiet">🏆 <span>Leaderboard</span></button><button id="pause-button" class="quiet" hidden>Pause</button></div>
+      <div class="top-actions"><button id="camera-button" class="quiet" hidden>Camera: chase</button><button id="leaderboard-button" class="quiet">🏆 <span>Leaderboard</span></button><button id="pause-button" class="quiet" hidden>Pause</button></div>
     </header>
     <section id="hud" class="hud" hidden aria-label="Race statistics">
       <div><small>POSITION</small><strong id="position">1<span>/ 4</span></strong></div>
@@ -22,6 +22,7 @@
       <div><small>RACE TIME</small><strong id="timer">0:00.000</strong></div>
       <div class="speed-stat"><small>SPEED</small><strong id="speed">0<span> km/h</span></strong></div>
     </section>
+    <p id="view-status" role="status" hidden></p>
     <div id="race-message" class="race-message" aria-live="polite"></div>
     <aside id="race-order" class="race-order" hidden aria-label="Live race standings"></aside>
     <div class="map-label"><span class="live-dot"></span> NICE, FRANCE <span class="label-divider">/</span> VALROSE CIRCUIT</div>
@@ -33,9 +34,9 @@
     </div>
     <section id="welcome" class="overlay welcome">
       <div class="intro-card">
-        <p class="eyebrow"><span></span> THE CAMPUS IS YOUR CIRCUIT</p>
+        <p class="eyebrow"><span></span> YOUR CAMPUS. NOW IN 3D.</p>
         <h1>Small kart.<br>Big <em>campus energy.</em></h1>
-        <p class="intro-copy">Past the château. Through the gardens. Straight to the podium. Your Valrose Grand Prix starts here.</p>
+        <p class="intro-copy">Past the château. Through the gardens. Straight to the podium. Get behind the wheel in a 3D Valrose Grand Prix.</p>
         <div class="race-facts"><span><b>3</b> laps</span><span><b>4</b> racers</span><span><b>1</b> podium</span></div>
         <form id="race-form">
           <label for="driver-name">YOUR DRIVER NAME</label>

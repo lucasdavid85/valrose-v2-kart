@@ -1,5 +1,7 @@
 import { WORLD, ROAD_WIDTH, TRACK, LAPS, PACES, atDistance, nearest, advanceProgress, formatTime, rankRacers, bestRecords } from './race.js';
 
+import { create3DView } from './view3d.js';
+
 const $=id=>document.getElementById(id);
 const canvas=$('track'), ctx=canvas.getContext('2d');
 const keys=new Set();
@@ -60,8 +62,29 @@ function drawScenery(){
   for(const d of [450,1450,2700]){const p=atDistance(d,82);g.save();g.translate(p.x,p.y);g.rotate(p.angle);rounded(g,-45,-8,90,16,2,'#183735');text(g,'VALROSE KART',0,4,9,'#bce9c7');g.restore();}
 }
 drawScenery();
+let view3d = null;
+try {
+  view3d = create3DView(scenery, $('game'));
+  $('camera-button').hidden = false;
+  $('camera-button').onclick = () => {
+    const mode = view3d.toggle();
+    $('camera-button').textContent = mode === 'chase' ? 'Camera: chase' : 'Camera: overhead';
+    canvas.focus({preventScroll:true});
+  };
+  $('scene3d').addEventListener('webglcontextlost', event => {
+    event.preventDefault(); pause();
+    $('view-status').textContent = '3D graphics interrupted. Reload to restore 3D; you can continue in the 2D view.';
+    $('view-status').hidden = false;
+    $('game').classList.remove('has-3d'); $('scene3d').hidden = true;
+    $('camera-button').hidden = true; view3d = null;
+  });
+} catch (error) {
+  console.warn('3D rendering unavailable:', error);
+  $('view-status').textContent = '3D is unavailable on this browser. You can still race in the 2D view.';
+  $('view-status').hidden = false;
+}
 
-function resize(){width=canvas.clientWidth;height=canvas.clientHeight;const dpr=Math.min(window.devicePixelRatio||1,2);canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);}
+function resize(){width=canvas.clientWidth;height=canvas.clientHeight;const dpr=Math.min(window.devicePixelRatio||1,2);canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);view3d?.resize(width,height);}
 window.addEventListener('resize',resize);resize();
 function makeCar(name,color,index,isPlayer=false){const progress=-35-Math.floor(index/2)*45,offset=index%2?24:-24,p=atDistance(progress,offset);return {name,color,isPlayer,x:p.x,y:p.y,angle:p.angle,speed:0,progress,lastS:(progress+TRACK.length)%TRACK.length,nextGate:1,finishTime:null,offset,paceFactor:[1,.98,1.025,.955][index]};}
 function startRace(){
@@ -142,11 +165,17 @@ function drawCar(car){
   if(car.isPlayer){ctx.fillStyle='#fff5da';ctx.beginPath();ctx.moveTo(car.x,car.y-27);ctx.lineTo(car.x-5,car.y-35);ctx.lineTo(car.x+5,car.y-35);ctx.fill();}
 }
 function drawMinimap(){
-  if(width>760||state==='garage')return;
+  if((!view3d&&width>760)||state==='garage')return;
   const w=120,h=85,x=width-w-15,y=166;
   rounded(ctx,x,y,w,h,10,'#10232dcc');ctx.save();ctx.translate(x+5,y+5);ctx.scale((w-10)/WORLD.width,(h-10)/WORLD.height);path(ctx);ctx.lineWidth=30;ctx.strokeStyle='#90b5a1';ctx.stroke();for(const car of cars){ctx.fillStyle=car.color;ctx.beginPath();ctx.arc(car.x,car.y,car.isPlayer?38:27,0,Math.PI*2);ctx.fill();}ctx.restore();
 }
-function render(){
+const garageCars = [makeCar('', '#ff704d', 0, true), makeCar('', '#68bde2', 1), makeCar('', '#c5a5f5', 2), makeCar('', '#f6d16e', 3)];
+function render(dt){
+  if (view3d) {
+    ctx.clearRect(0,0,width,height);
+    view3d.render(state === 'garage' ? garageCars : cars, player, state, dt);
+    drawMinimap(); return;
+  }
   ctx.clearRect(0,0,width,height);ctx.fillStyle='#345340';ctx.fillRect(0,0,width,height);
   let scale,tx,ty;
   if(width<=760&&state!=='garage'&&player){scale=.8;tx=width/2-player.x*scale;ty=height*.55-player.y*scale;}
@@ -185,5 +214,5 @@ $('export-results').onclick=()=>{
   const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='valrose-kart-races.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 };
 let hudClock=0;
-function frame(now){const dt=Math.min((now-lastFrame)/1000||0,0.05);lastFrame=now;let remaining=dt;while(remaining>0){const stepTime=Math.min(remaining,1/120);step(stepTime);remaining-=stepTime;}hudClock+=dt;if(hudClock>.1&&['racing','countdown'].includes(state)){updateHud();hudClock=0;}render();requestAnimationFrame(frame);}
+function frame(now){const dt=Math.min((now-lastFrame)/1000||0,0.05);lastFrame=now;let remaining=dt;while(remaining>0){const stepTime=Math.min(remaining,1/120);step(stepTime);remaining-=stepTime;}hudClock+=dt;if(hudClock>.1&&['racing','countdown'].includes(state)){updateHud();hudClock=0;}render(dt);requestAnimationFrame(frame);}
 requestAnimationFrame(frame);

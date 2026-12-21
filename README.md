@@ -1,6 +1,12 @@
 # Valrose Kart 🏁
 
-A self-contained, top-down campus kart racer for desktop and phone browsers. Race three AI opponents around a **stylized Valrose-inspired circuit**, complete three laps, and compete for a podium and the fastest local time.
+A self-contained **3D campus kart racer with a chase camera** for desktop and phone browsers. Race three AI opponents around a **stylized Valrose-inspired circuit**, complete three laps, and compete for a podium and the fastest local time.
+
+## 3D racing
+
+Drive modeled karts through a low-poly campus with château towers, buildings, trees, and distant hills. The default chase camera follows your kart; the **Camera** button switches to an elevated overview. A minimap shows all four racers. Desktop and touch controls, three-lap races, and local leaderboards work as before.
+
+The 3D view uses WebGL. If it cannot start, the game displays a notice and uses the original 2D view. If the graphics context is interrupted during a race, the game pauses and offers the 2D view; reload to restore 3D. Scenery is decorative: the existing road and off-road physics remain unchanged.
 
 ## Streamlit website and cloud deployment
 
@@ -56,6 +62,7 @@ Replace `YOUR_SSH_HOST` with the same `user@hostname` or SSH config alias you no
 ## Play
 
 - **WASD / arrow keys:** accelerate, brake/reverse, and steer.
+- **Camera button:** switch between 3D chase and overhead views.
 - **Space:** brake.
 - **R:** recover to the last passed checkpoint with a two-second penalty.
 - **Esc:** pause/resume. Switching tabs or leaving the window also pauses.
@@ -76,12 +83,17 @@ This version has **no shared server, accounts, or online multiplayer**. Leaderbo
 ```text
 index.html          Accessible menus, race HUD, touch controls and dialogs
 style.css           Responsive full-screen interface
-src/game.js         Canvas scenery, rendering, input, physics, AI and persistence
+src/game.js         Input, physics, AI, persistence, minimap and 2D fallback
+src/view3d.js       3D campus, kart models and chase/overview cameras
+src/vendor/         Bundled Three.js r160 module and MIT license
+streamlit_embed.py  Self-contained HTML and JavaScript module packaging
 src/race.js         Circuit geometry and deterministic race rules
 tests/race.test.js   Geometry, lap validation, ranking and timing tests
+tests/view3d.test.js Camera framing and 3D scene/model checks
+tests/test_streamlit_embed.py  Embedded module dependency checks
 ```
 
-The game uses native ES modules and Canvas 2D. Serve through HTTP rather than opening `index.html` directly. Recent Chrome, Edge, Firefox or Safari is recommended. Portrait phones use a following camera and minimap; desktop displays the entire circuit.
+The game uses native ES modules, Three.js r160, WebGL, and a Canvas 2D minimap/fallback. Three.js is vendored under `src/vendor/` with its MIT license; no CDN requests are needed at runtime. Serve through HTTP rather than opening `index.html` directly. Streamlit embeds an import map containing all modules, so keep the complete `src/` directory, including `vendor/`, in the repository. The embedded 3D view requires a browser with import-map and WebGL support.
 
 ## Validate
 
@@ -90,13 +102,14 @@ With Node.js 18 or later:
 ```bash
 npm test
 npm run check
+python3 -m unittest discover -s tests -p 'test_*.py'
 ```
 
-Manual checks: finish a three-lap race, test reverse driving and off-road recovery, pause/resume during countdown and racing, change difficulty, check the podium and saved leaderboard, export CSV, and try simultaneous steering/acceleration on a touchscreen.
+Manual checks: verify 3D rendering and both camera modes on desktop and phone, then finish a three-lap race, test reverse driving and off-road recovery, pause/resume during countdown and racing, change difficulty, check the podium and saved leaderboard, export CSV, and try simultaneous steering/acceleration on a touchscreen.
 
 ## Deploy
 
-Upload `index.html`, `style.css`, and the `src/` directory to any static host (for example GitHub Pages). There is no build output or server component. HTTPS is recommended for a public deployment. This project has not been published automatically.
+Upload `index.html`, `style.css`, and the `src/` directory to any static host (for example GitHub Pages). There is no build output or server component. HTTPS is recommended for a public deployment. The GitHub repository is [lucasdavid85/valrose-v2-kart](https://github.com/lucasdavid85/valrose-v2-kart). Streamlit Community Cloud deployments tracking `main` update when changes are pushed.
 
 ## Possible next steps
 
