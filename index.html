@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101d22">
+  <meta name="description" content="Race around a Valrose-inspired campus. Three laps, four karts, one podium. Play on your phone or desktop.">
+  <title>Valrose Kart — Campus Grand Prix</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23101d22'/%3E%3Ctext x='10' y='47' font-size='45'%3E🏎%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="game">
+    <canvas id="track" tabindex="0" aria-label="Top-down Valrose campus racing circuit. Use arrow keys or W A S D to drive."></canvas>
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="Valrose Kart home"><span class="brand-mark">V<span>／</span>K</span><span>VALROSE <b>KART</b><small>CAMPUS GRAND PRIX</small></span></a>
+      <div class="top-actions"><button id="leaderboard-button" class="quiet">🏆 <span>Leaderboard</span></button><button id="pause-button" class="quiet" hidden>Pause</button></div>
+    </header>
+    <section id="hud" class="hud" hidden aria-label="Race statistics">
+      <div><small>POSITION</small><strong id="position">1<span>/ 4</span></strong></div>
+      <div><small>LAP</small><strong id="lap">1<span>/ 3</span></strong></div>
+      <div><small>RACE TIME</small><strong id="timer">0:00.000</strong></div>
+      <div class="speed-stat"><small>SPEED</small><strong id="speed">0<span> km/h</span></strong></div>
+    </section>
+    <div id="race-message" class="race-message" aria-live="polite"></div>
+    <aside id="race-order" class="race-order" hidden aria-label="Live race standings"></aside>
+    <div class="map-label"><span class="live-dot"></span> NICE, FRANCE <span class="label-divider">/</span> VALROSE CIRCUIT</div>
+    <div id="driving-hint" class="driving-hint" hidden>WASD / arrows to drive <span>·</span> Space to brake <span>·</span> R to recover <span>·</span> Esc to pause</div>
+    <div id="touch-controls" class="touch-controls" hidden aria-label="Touch driving controls">
+      <div><button data-key="ArrowLeft" aria-label="Steer left">◀</button><button data-key="ArrowRight" aria-label="Steer right">▶</button></div>
+      <button id="recover-button" class="recover" aria-label="Recover kart, two-second penalty" title="Recover (+2 seconds)">↺</button>
+      <div><button data-key="ArrowDown" class="brake" aria-label="Brake and reverse">BRAKE</button><button data-key="ArrowUp" class="accelerate" aria-label="Accelerate">GO</button></div>
+    </div>
+    <section id="welcome" class="overlay welcome">
+      <div class="intro-card">
+        <p class="eyebrow"><span></span> THE CAMPUS IS YOUR CIRCUIT</p>
+        <h1>Small kart.<br>Big <em>campus energy.</em></h1>
+        <p class="intro-copy">Past the château. Through the gardens. Straight to the podium. Your Valrose Grand Prix starts here.</p>
+        <div class="race-facts"><span><b>3</b> laps</span><span><b>4</b> racers</span><span><b>1</b> podium</span></div>
+        <form id="race-form">
+          <label for="driver-name">YOUR DRIVER NAME</label>
+          <input id="driver-name" name="driver" maxlength="18" placeholder="Campus legend" value="Campus legend" required autocomplete="nickname">
+          <div class="form-row"><div><label for="kart-color">KART COLOR</label><select id="kart-color"><option value="#ff704d">Sunset orange</option><option value="#44d9c0">Riviera mint</option><option value="#a898ff">Lavender</option><option value="#ffcf5c">Sunshine yellow</option></select></div><div><label for="difficulty">RACE PACE</label><select id="difficulty"><option value="rookie">Campus cruise</option><option value="club" selected>Club race</option><option value="pro">Grand Prix</option></select></div></div>
+          <button type="submit" class="primary">START YOUR ENGINES <span>▰</span></button>
+        </form>
+        <p class="controls-note">⌨ Arrow keys / WASD <span>·</span> Touch controls on mobile</p>
+      </div>
+      <div class="circuit-card"><span class="eyebrow">THE VALROSE LOOP</span><h2>A little Riviera.<br>A lot of racing.</h2><p>An original circuit inspired by the green heart of Nice.</p><div><span>CHÂTEAU</span><span>GARDENS</span><span>CAMPUS</span></div></div>
+    </section>
+    <dialog id="pause-dialog"><p class="eyebrow">PIT STOP</p><h2>Take a breather.</h2><p>Your race is paused.</p><button id="resume-button" class="primary">BACK TO THE RACE</button><button id="quit-button" class="quiet full">Return to garage</button></dialog>
+    <dialog id="results-dialog"><p class="eyebrow">CHEQUERED FLAG</p><h2 id="result-title">What a race.</h2><p id="result-summary"></p><div id="podium" class="podium"></div><ol id="results-list" class="results-list"></ol><p id="save-status" class="muted"></p><button id="race-again" class="primary">RACE AGAIN</button><button id="garage-button" class="quiet full">Return to garage</button></dialog>
+    <dialog id="leaderboard-dialog"><div class="dialog-heading"><div><p class="eyebrow">CAMPUS HALL OF FAME</p><h2>The competition.</h2></div><button id="close-leaderboard" class="quiet" aria-label="Close leaderboard">✕</button></div><p>Best time per driver and pace. Take turns on this device to compete.</p><div id="leaderboard-list"></div><p class="muted">Saved in this browser. No account or online multiplayer required.</p><button id="export-results" class="quiet full">Export race history (CSV)</button></dialog>
+  </main>
+  <script type="module" src="src/game.js"></script>
+</body>
+</html>
