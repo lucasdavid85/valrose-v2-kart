@@ -1,6 +1,6 @@
 # Valrose campus circuit
 
-The circuit is a **1,142.4 metre closed loop on mapped internal campus paths**. It starts just inside the main entrance, follows the western garden path toward the Grand Château gardens, passes the chemistry buildings, loops toward the Cimiez side beside mathematics, then returns via the Petit Château area to the entrance. Public streets, stairs and the narrow passage beside the library are excluded from the racing loop.
+The source route is a **1,142.4 metre closed loop on mapped internal campus paths**. The playable circuit is approximately **1,128.6 metres** after rounding tight corners. It starts just inside the main entrance and now runs in reverse: past the Petit Château area, toward the Cimiez side beside mathematics, past the chemistry buildings, and back via the Grand Château gardens and western garden path. The preview below shows the source geography; gameplay direction is reversed from the original stored route. Public streets, stairs and the narrow passage beside the library are excluded from the racing loop.
 
 ![Campus circuit, north up](campus-route.png)
 
@@ -21,7 +21,7 @@ The [university's official 2024 campus plan](https://univ-cotedazur.fr/medias/fi
 
 Coordinates use a local equirectangular projection centered on latitude 43.717 and longitude 7.2675. Longitude distances use `111320 * cos(latitude)` metres per degree; latitude uses `111320` metres per degree. The world uses five game units per metre, with north at the top. Projection origin and offsets are retained in the database.
 
-The selected route connects original path nodes. `race.js` only subdivides those straight segments; it deliberately does not spline between distant anchors, which would cut across lawns and buildings. Tests compare all generated track samples with the mapped paths and check the campus boundary, building clearance, source IDs, loop length and intersections.
+The selected route connects original path nodes. `race.js` reverses the source route while retaining its start line. Local quadratic corner fillets trim at most 2.4 metres from each adjacent segment and stay within 0.6 metres of the source centerlines. Each candidate is checked against building footprints and the campus boundary; unsafe corners retain the original geometry. Tests compare generated track samples with the mapped path corridor and check building clearance, source IDs, loop length and intersections. The source database and preview retain the original, unrounded geometry.
 
 ## Gameplay adaptations and limits
 
@@ -30,8 +30,8 @@ The selected route connects original path nodes. `race.js` only subdivides those
 - Buildings are stylized extrusions of mapped footprints; mapped heights are used when present, otherwise an eight-metre fallback is used. Window bays follow each mapped wall, and roof outlines follow the complete footprint, including recesses. Windows, trees, race markings and the start gantry are decorative. The same deterministic tree layout is used in 2D and 3D; canopies are kept inside the campus and clear of buildings, paths and mapped water.
 - Terrain is flat. Campus slopes, steps, detailed façades, gates and temporary closures are not recreated. No real-world kart access is implied.
 - Kart scale, acceleration and steering were adjusted for the narrower circuit. Building footprints and the campus boundary block the player.
-- This route has a separate local leaderboard (`valrose-kart.valrose-paths.v2`). Old circuit scores remain stored under their original key and are not compared with new times.
+- This route has a separate local leaderboard (`valrose-kart.valrose-rounded-reverse.v4`). Old circuit scores remain stored under their original key and are not compared with new times.
 
 ## Rendering reference
 
-The warm ground, pale building volumes, wall-aligned window bays and muted green canopy palette take visual cues from [Tracé’s App Store screenshots](https://apps.apple.com/fr/app/trac%C3%A9-bus-tram-m%C3%A9tro/id6823936672). No Tracé assets, Mapbox tiles or IGN building data are bundled. This rendering update preserves the existing geographic dataset, heights and race route; it improves visual definition rather than geographic survey accuracy. The surrounding fictional mountains and generic château cone roofs have been removed.
+The warm ground, pale building volumes, wall-aligned window bays and muted green canopy palette take visual cues from [Tracé’s App Store screenshots](https://apps.apple.com/fr/app/trac%C3%A9-bus-tram-m%C3%A9tro/id6823936672). No Tracé assets, Mapbox tiles or IGN building data are bundled. The geographic dataset and heights are preserved. The minimap distinguishes the château footprints and road classes and includes north, player heading, the start line and a geographic scale. These changes improve map legibility; no new survey data or elevation data has been added. The surrounding fictional mountains and generic château cone roofs have been removed.

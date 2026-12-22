@@ -25,9 +25,9 @@
     <p id="view-status" role="status" hidden></p>
     <div id="race-message" class="race-message" aria-live="polite"></div>
     <aside id="race-order" class="race-order" hidden aria-label="Live race standings"></aside>
-    <div class="map-label"><span class="live-dot"></span> NICE, FRANCE <span class="label-divider">/</span> VALROSE · 1.14 KM</div>
+    <div class="map-label"><span class="live-dot"></span> NICE, FRANCE <span class="label-divider">/</span> VALROSE · 1.13 KM</div>
     <a class="map-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">Map data © OpenStreetMap contributors · ODbL</a>
-    <div id="driving-hint" class="driving-hint" hidden>WASD / arrows to drive <span>·</span> Space to brake <span>·</span> R to recover <span>·</span> Esc to pause</div>
+    <div id="driving-hint" class="driving-hint" hidden>Hold W / ↑ to drive with assistance <span>·</span> A / D to steer <span>·</span> Space to brake <span>·</span> R to recover <span>·</span> Esc to pause</div>
     <div id="touch-controls" class="touch-controls" hidden aria-label="Touch driving controls">
       <div><button data-key="ArrowLeft" aria-label="Steer left">◀</button><button data-key="ArrowRight" aria-label="Steer right">▶</button></div>
       <button id="recover-button" class="recover" aria-label="Recover kart, two-second penalty" title="Recover (+2 seconds)">↺</button>
@@ -37,17 +37,17 @@
       <div class="intro-card">
         <p class="eyebrow"><span></span> YOUR CAMPUS. NOW IN 3D.</p>
         <h1>Small kart.<br>Big <em>campus energy.</em></h1>
-        <p class="intro-copy">From the main entrance to the Grand Château gardens, through the science quarter and back past the Petit Château. Race Valrose’s mapped campus paths in 3D.</p>
+        <p class="intro-copy">Race the reverse loop: from the entrance past the Petit Château, through the science quarter and back via the Grand Château gardens. Assisted steering and corner braking help you stay on track.</p>
         <div class="race-facts"><span><b>3</b> laps</span><span><b>4</b> racers</span><span><b>1</b> podium</span></div>
         <form id="race-form">
           <label for="driver-name">YOUR DRIVER NAME</label>
           <input id="driver-name" name="driver" maxlength="18" placeholder="Campus legend" value="Campus legend" required autocomplete="nickname">
-          <div class="form-row"><div><label for="kart-color">KART COLOR</label><select id="kart-color"><option value="#ff704d">Sunset orange</option><option value="#44d9c0">Riviera mint</option><option value="#a898ff">Lavender</option><option value="#ffcf5c">Sunshine yellow</option></select></div><div><label for="difficulty">RACE PACE</label><select id="difficulty"><option value="rookie">Campus cruise</option><option value="club" selected>Club race</option><option value="pro">Grand Prix</option></select></div></div>
+          <div class="form-row"><div><label for="kart-color">KART COLOR</label><select id="kart-color"><option value="#ff704d">Sunset orange</option><option value="#44d9c0">Riviera mint</option><option value="#a898ff">Lavender</option><option value="#ffcf5c">Sunshine yellow</option></select></div><div><label for="difficulty">RACE PACE</label><select id="difficulty"><option value="rookie" selected>Campus cruise</option><option value="club">Club race</option><option value="pro">Grand Prix</option></select></div></div>
           <button type="submit" class="primary">START YOUR ENGINES <span>▰</span></button>
         </form>
         <p class="controls-note">⌨ Arrow keys / WASD <span>·</span> Touch controls on mobile</p>
       </div>
-      <div class="circuit-card"><span class="eyebrow">THE REAL CAMPUS PATHS</span><h2>A little Riviera.<br>A lot of racing.</h2><p>A 1.14 km loop following mapped paths inside Valrose campus.</p><div><span>CHÂTEAU</span><span>GARDENS</span><span>CAMPUS</span></div></div>
+      <div class="circuit-card"><span class="eyebrow">THE REAL CAMPUS PATHS</span><h2>A little Riviera.<br>A lot of racing.</h2><p>A 1.13 km loop following mapped paths inside Valrose campus.</p><div><span>CHÂTEAU</span><span>GARDENS</span><span>CAMPUS</span></div></div>
     </section>
     <dialog id="pause-dialog"><p class="eyebrow">PIT STOP</p><h2>Take a breather.</h2><p>Your race is paused.</p><button id="resume-button" class="primary">BACK TO THE RACE</button><button id="quit-button" class="quiet full">Return to garage</button></dialog>
     <dialog id="results-dialog"><p class="eyebrow">CHEQUERED FLAG</p><h2 id="result-title">What a race.</h2><p id="result-summary"></p><div id="podium" class="podium"></div><ol id="results-list" class="results-list"></ol><p id="save-status" class="muted"></p><button id="race-again" class="primary">RACE AGAIN</button><button id="garage-button" class="quiet full">Return to garage</button></dialog>

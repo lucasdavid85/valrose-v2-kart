@@ -1,16 +1,37 @@
-/** Race centerline follows the recorded OSM path segments without spline shortcuts. */
-import { CAMPUS } from './campus.js';
+/** Race centerline follows mapped paths with small, clearance-checked corner fillets. */
+import { CAMPUS, insidePolygon, nearBuilding, segmentDistance } from './campus.js';
 export const WORLD = CAMPUS.world;
 export const ROAD_WIDTH = 22;
 export const LAPS = 3;
 export const PACES = { rookie: { label: 'Campus cruise', speed: 72 }, club: { label: 'Club race', speed: 92 }, pro: { label: 'Grand Prix', speed: 116 } };
 const mod = (a,b) => ((a%b)+b)%b;
 export function makeTrack(){
-  const anchors = CAMPUS.route.points, points = [];
-  // Densify straight mapped segments; interpolating splines would cut across lawns/buildings.
-  for (let i=0;i<anchors.length;i++) {
-    const a=anchors[i],b=anchors[(i+1)%anchors.length];
-    const count=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/8));
+  // Keep the start line fixed and traverse the mapped loop in the opposite direction.
+  const anchors = [CAMPUS.route.points[0], ...CAMPUS.route.points.slice(1).reverse()], points = [];
+  // Round only the immediate corner, never spline across distant landmarks.
+  // Preserve the entrance start line and keep the entire road clear of buildings.
+  const rounded = anchors.flatMap((b,i) => {
+    if(i===0) return [b];
+    const a=anchors[(i+anchors.length-1)%anchors.length], c=anchors[(i+1)%anchors.length];
+    const incoming=Math.hypot(b[0]-a[0],b[1]-a[1]), outgoing=Math.hypot(c[0]-b[0],c[1]-b[1]);
+    const trim=Math.min(12,incoming*.3,outgoing*.3);
+    const entry=b.map((v,k)=>v+(a[k]-v)*trim/incoming);
+    const exit=b.map((v,k)=>v+(c[k]-v)*trim/outgoing);
+    const curve=Array.from({length:13},(_,j)=>{
+      const t=j/12;
+      return b.map((v,k)=>(1-t)**2*entry[k]+2*(1-t)*t*v+t*t*exit[k]);
+    });
+    const safe=curve.every(([x,y])=>
+      Math.min(segmentDistance(x,y,a,b),segmentDistance(x,y,b,c))<=3 &&
+      insidePolygon(x,y,CAMPUS.boundary) && !nearBuilding(x,y,ROAD_WIDTH/2+1) &&
+      CAMPUS.boundary.every((p,j)=>segmentDistance(x,y,p,CAMPUS.boundary[(j+1)%CAMPUS.boundary.length])>ROAD_WIDTH/2+1));
+    return safe ? curve : [b];
+  });
+  for (let i=0;i<rounded.length;i++) {
+    const a=rounded[i],b=rounded[(i+1)%rounded.length];
+    const length=Math.hypot(b[0]-a[0],b[1]-a[1]);
+    if(length<1e-8) continue;
+    const count=Math.max(1,Math.ceil(length/4));
     for(let j=0;j<count;j++) points.push({x:a[0]+(b[0]-a[0])*j/count,y:a[1]+(b[1]-a[1])*j/count});
   }
   let length=0;
@@ -45,3 +66,35 @@ export function advanceProgress(car,projection,maxMovement){
 export function formatTime(seconds){if(!Number.isFinite(seconds))return '—';const ms=Math.max(0,Math.floor(seconds*1000));return `${Math.floor(ms/60000)}:${String(Math.floor(ms/1000)%60).padStart(2,'0')}.${String(ms%1000).padStart(3,'0')}`;}
 export function rankRacers(cars){return [...cars].sort((a,b)=>{if(a.finishTime!==null && b.finishTime!==null)return a.finishTime-b.finishTime;if(a.finishTime!==null)return -1;if(b.finishTime!==null)return 1;return b.progress-a.progress;});}
 export function bestRecords(records){const best=new Map();for(const r of records){const key=JSON.stringify([r.name,r.pace]);if(!best.has(key)||r.time<best.get(key).time)best.set(key,r);}return [...best.values()].sort((a,b)=>a.time-b.time);}
+
+
+const angleDelta = (a,b) => Math.atan2(Math.sin(a-b),Math.cos(a-b));
+export function cornerSpeed(distance) {
+  const heading=atDistance(distance-12).angle;
+  let bend=0;
+  for(let d=-8;d<=64;d+=4) bend=Math.max(bend,Math.abs(angleDelta(atDistance(distance+d).angle,heading)));
+  return Math.max(18,125/(1+bend*4));
+}
+/** Gentle line assistance and automatic corner braking; steering always overrides assistance. */
+export function driveKart(car, input, dt) {
+  const projection = nearest(car.x,car.y);
+  const offroad = projection.distance > ROAD_WIDTH/2-2.5;
+  const cornerLimit = cornerSpeed(projection.s);
+  if(input.up) car.speed+=75*dt;
+  if(input.down) car.speed-=(car.speed>0?160:60)*dt;
+  if(input.brake) car.speed*=Math.exp(-5*dt);
+  car.speed*=Math.exp(-(offroad?1.5:input.up||input.down?.22:.85)*dt);
+  const limit=offroad?50:cornerLimit;
+  if(car.speed>limit) car.speed=Math.max(limit,car.speed-180*dt);
+  car.speed=Math.max(-30,Math.min(125,car.speed));
+  const steer=(input.right?1:0)-(input.left?1:0);
+  const desired=steer*2.6*Math.min(1,Math.abs(car.speed)/30)*Math.sign(car.speed);
+  car.turnRate=(car.turnRate||0)+(desired-(car.turnRate||0))*(1-Math.exp(-12*dt));
+  car.angle+=car.turnRate*dt;
+  if(!steer && car.speed>4 && projection.distance<ROAD_WIDTH && Math.abs(angleDelta(car.angle,projection.angle))<Math.PI*.65) {
+    const target=atDistance(projection.s+Math.max(5,car.speed*.1));
+    const correction=angleDelta(Math.atan2(target.y-car.y,target.x-car.x),car.angle);
+    car.angle+=Math.max(-4*dt,Math.min(4*dt,correction*(1-Math.exp(-12*dt))));
+  }
+  return {offroad};
+}

@@ -31,3 +31,41 @@ test('leaderboard keeps the fastest result per driver and difficulty',()=>{
 test('race times format minutes and milliseconds without rounding to 60 seconds',()=>{
   assert.equal(formatTime(59.9999),'0:59.999');assert.equal(formatTime(60),'1:00.000');assert.equal(formatTime(125.123),'2:05.123');assert.equal(formatTime(Infinity),'—');
 });
+
+test('race reverses the source route while keeping the same start line', async () => {
+  const { CAMPUS }=await import('../src/campus.js');
+  const first=atDistance(0), target=CAMPUS.route.points.at(-1);
+  assert.equal(first.x,CAMPUS.route.points[0][0]);
+  assert.equal(first.y,CAMPUS.route.points[0][1]);
+  assert.ok(Math.abs(first.angle-Math.atan2(target[1]-first.y,target[0]-first.x))<1e-8);
+});
+
+test('assisted driving completes three reverse laps at 30 and 60 fps without leaving the road or hitting buildings', async () => {
+  const { driveKart }=await import('../src/race.js');
+  const { CAMPUS, nearBuilding, insidePolygon }=await import('../src/campus.js');
+  for(const hz of [30,60]) {
+    const car={...atDistance(-18,-5),speed:0,progress:-18,lastS:TRACK.length-18,nextGate:1};
+    let finished=false;
+    for(let i=0;i<600*hz;i++) {
+      driveKart(car,{up:true},1/hz);
+      car.x+=Math.cos(car.angle)*car.speed/hz;car.y+=Math.sin(car.angle)*car.speed/hz;
+      const p=nearest(car.x,car.y);
+      assert.ok(p.distance<ROAD_WIDTH/2);
+      assert.equal(nearBuilding(car.x,car.y,7),false);
+      assert.ok(insidePolygon(car.x,car.y,CAMPUS.boundary));
+      finished=advanceProgress(car,p,Math.abs(car.speed)/hz*1.5);
+      if(finished)break;
+    }
+    assert.ok(finished);assert.equal(car.nextGate,25);
+  }
+});
+
+test('manual steering overrides assistance and braking can stop and reverse', async () => {
+  const {driveKart}=await import('../src/race.js');
+  const start=atDistance(100);
+  const left={...start,speed:40},right={...start,speed:40};
+  driveKart(left,{left:true},1/60);driveKart(right,{right:true},1/60);
+  assert.ok(left.angle<start.angle);assert.ok(right.angle>start.angle);
+  for(let i=0;i<120;i++)driveKart(right,{down:true},1/60);
+  assert.ok(right.speed<0);
+});

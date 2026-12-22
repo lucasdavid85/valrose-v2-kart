@@ -1,4 +1,4 @@
-import { WORLD, ROAD_WIDTH, TRACK, LAPS, PACES, atDistance, nearest, advanceProgress, formatTime, rankRacers, bestRecords } from './race.js';
+import { WORLD, ROAD_WIDTH, TRACK, LAPS, PACES, atDistance, nearest, advanceProgress, formatTime, rankRacers, bestRecords, driveKart, cornerSpeed } from './race.js';
 
 import { CAMPUS, insidePolygon, nearBuilding, PARK_TREES } from './campus.js';
 import { create3DView } from './view3d.js';
@@ -6,10 +6,10 @@ import { create3DView } from './view3d.js';
 const $=id=>document.getElementById(id);
 const canvas=$('track'), ctx=canvas.getContext('2d');
 const keys=new Set();
-// Keep old fictional-circuit scores separate from this geographically different race.
-const STORAGE='valrose-kart.valrose-paths.v2';
+// Reversed direction and assisted handling have their own leaderboard.
+const STORAGE='valrose-kart.valrose-rounded-reverse.v4';
 let state='garage', previousState='racing', cars=[], player, elapsed=0, countdown=3.5, lastFrame=0, width=0, height=0, lastLap=0, messageUntil=0, records=[], storageAvailable=true;
-let settings={name:'Campus legend',color:'#ff704d',pace:'club'};
+let settings={name:'Campus legend',color:'#ff704d',pace:'rookie'};
 try {const saved=JSON.parse(localStorage.getItem(STORAGE)||'[]');if(Array.isArray(saved))records=saved.filter(r=>r && typeof r.name==='string' && r.name.length<=18 && Object.hasOwn(PACES,r.pace) && Number.isFinite(r.time) && r.time>0 && Number.isInteger(r.position) && r.position>=1 && r.position<=4 && typeof r.date==='string').slice(-500);}catch{storageAvailable=false;}
 
 // Draw the scenery once, then reuse it each frame.
@@ -34,7 +34,7 @@ function drawScenery(){
   for(const pond of CAMPUS.water){polygon(g,pond.points);g.fillStyle='#77aaa6';g.fill();}
   path(g);g.strokeStyle='#fff9e8';g.lineWidth=ROAD_WIDTH+4;g.stroke();
   path(g);g.strokeStyle='#b5956f';g.lineWidth=ROAD_WIDTH;g.stroke();
-  for(let d=40;d<TRACK.length;d+=100){const p=atDistance(d);g.save();g.translate(p.x,p.y);g.rotate(p.angle);g.strokeStyle='#ffe2a2';g.lineWidth=2;g.beginPath();g.moveTo(-4,-3);g.lineTo(1,0);g.lineTo(-4,3);g.stroke();g.restore();}
+  for(let d=40;d<TRACK.length;d+=55){const p=atDistance(d);g.save();g.translate(p.x,p.y);g.rotate(p.angle);g.strokeStyle='#fff4cc';g.lineWidth=2.5;g.beginPath();g.moveTo(-4,-3);g.lineTo(1,0);g.lineTo(-4,3);g.stroke();g.restore();}
   const start=atDistance(0);g.save();g.translate(start.x,start.y);g.rotate(start.angle);
   for(let i=0;i<2;i++)for(let j=0;j<8;j++){g.fillStyle=(i+j)%2?'#25353a':'#eee5cf';g.fillRect(i*3-3,j*ROAD_WIDTH/8-ROAD_WIDTH/2,3,ROAD_WIDTH/8);}g.restore();
   for(const b of buildings){polygon(g,b.points);g.fillStyle=b.castle?'#c5ad8c':'#a9aaa0';g.fill();g.strokeStyle='#707c73';g.lineWidth=2;g.stroke();}
@@ -99,11 +99,10 @@ for(const button of document.querySelectorAll('[data-key]')){
 // Double-tap the speed/lap panel to recover on touch devices.
 $('recover-button').onclick=()=>{if(state==='racing')recover();};
 $('hud').addEventListener('dblclick',()=>{if(state==='racing')recover();});
-function recover(){const safeProgress=Math.min(player.progress,(player.nextGate-1)*TRACK.length/8);const p=atDistance(safeProgress);Object.assign(player,{x:p.x,y:p.y,angle:p.angle,speed:0,progress:safeProgress,lastS:((safeProgress%TRACK.length)+TRACK.length)%TRACK.length});for(let i=0;i<120;i++){elapsed+=1/60;for(const bot of cars.slice(1))updateBot(bot,1/60,elapsed);}$('race-message').textContent='RECOVERED +2s';messageUntil=elapsed+1.5;}
+function recover(){const safeProgress=Math.min(player.progress,(player.nextGate-1)*TRACK.length/8);const p=atDistance(safeProgress);Object.assign(player,{x:p.x,y:p.y,angle:p.angle,speed:0,turnRate:0,progress:safeProgress,lastS:((safeProgress%TRACK.length)+TRACK.length)%TRACK.length});for(let i=0;i<120;i++){elapsed+=1/60;for(const bot of cars.slice(1))updateBot(bot,1/60,elapsed);}$('race-message').textContent='RECOVERED +2s';messageUntil=elapsed+1.5;}
 function updateBot(car,dt,time){
   if(car.finishTime!==null)return;
-  const here=atDistance(car.progress),ahead=atDistance(car.progress+65);let bend=Math.abs(Math.atan2(Math.sin(ahead.angle-here.angle),Math.cos(ahead.angle-here.angle)));
-  car.speed=PACES[settings.pace].speed*car.paceFactor*Math.max(.67,1-bend*.42);
+  car.speed=Math.min(PACES[settings.pace].speed,cornerSpeed(car.progress))*{rookie:.65,club:.8,pro:.95}[settings.pace]*car.paceFactor;
   const old=car.progress;car.progress+=car.speed*dt;
   if(car.progress>=TRACK.length*LAPS){car.finishTime=time-dt+(TRACK.length*LAPS-old)/car.speed;car.progress=TRACK.length*LAPS;}
   const p=atDistance(car.progress,car.offset*.65);car.x=p.x;car.y=p.y;car.angle=p.angle;
@@ -113,13 +112,7 @@ function step(dt){
   if(state!=='racing')return;
   elapsed+=dt;
   const up=keys.has('ArrowUp')||keys.has('KeyW'),down=keys.has('ArrowDown')||keys.has('KeyS'),left=keys.has('ArrowLeft')||keys.has('KeyA'),right=keys.has('ArrowRight')||keys.has('KeyD');
-  const before=nearest(player.x,player.y),offroad=before.distance>ROAD_WIDTH/2-2.5;
-  if(up)player.speed+=90*dt;if(down)player.speed-=(player.speed>0?160:60)*dt;
-  if(keys.has('Space'))player.speed*=Math.exp(-5*dt);
-  player.speed*=Math.exp(-(offroad?1.9:up||down?.22:.85)*dt);
-  player.speed=Math.max(-35,Math.min(offroad?55:155,player.speed));
-  const steer=(right?1:0)-(left?1:0);
-  player.angle+=steer*3.2*Math.min(1,Math.abs(player.speed)/40)*Math.sign(player.speed)*dt;
+  const {offroad}=driveKart(player,{up,down,left,right,brake:keys.has('Space')},dt);
   const oldX=player.x,oldY=player.y;
   player.x=Math.max(15,Math.min(WORLD.width-15,player.x+Math.cos(player.angle)*player.speed*dt));player.y=Math.max(15,Math.min(WORLD.height-15,player.y+Math.sin(player.angle)*player.speed*dt));
   for(const bot of cars.slice(1)){
@@ -152,7 +145,35 @@ function drawCar(car){
 function drawMinimap(){
   if(state==='garage')return;
   const h=150,w=h*WORLD.width/WORLD.height,x=width-w-15,y=166;
-  rounded(ctx,x,y,w,h,10,'#10232dcc');ctx.save();ctx.translate(x+5,y+5);const mapScale=Math.min((w-10)/WORLD.width,(h-10)/WORLD.height);ctx.scale(mapScale,mapScale);polygon(ctx,CAMPUS.boundary);ctx.fillStyle='#b8caaa';ctx.fill();for(const b of buildings){polygon(ctx,b.points);ctx.fillStyle='#677970';ctx.fill();}for(const p of CAMPUS.paths){ctx.beginPath();p.points.forEach(([px,py],i)=>i?ctx.lineTo(px,py):ctx.moveTo(px,py));ctx.strokeStyle='#e9e5d4';ctx.lineWidth=8;ctx.stroke();}path(ctx);ctx.lineWidth=20;ctx.strokeStyle='#90b5a1';ctx.stroke();for(const car of cars){ctx.fillStyle=car.color;ctx.beginPath();ctx.arc(car.x,car.y,car.isPlayer?42:30,0,Math.PI*2);ctx.fill();}ctx.restore();
+  rounded(ctx,x,y,w,h,10,'#10232dcc');
+  ctx.save();ctx.translate(x+5,y+5);
+  const mapScale=Math.min((w-10)/WORLD.width,(h-10)/WORLD.height);
+  ctx.scale(mapScale,mapScale);
+  polygon(ctx,CAMPUS.boundary);ctx.fillStyle='#b8caaa';ctx.fill();
+  for(const p of CAMPUS.paths){
+    ctx.beginPath();p.points.forEach(([px,py],i)=>i?ctx.lineTo(px,py):ctx.moveTo(px,py));
+    ctx.strokeStyle=p.kind==='steps'?'#809183':'#e9e5d4';
+    ctx.lineWidth=p.kind==='service'?22:8;ctx.stroke();
+  }
+  for(const b of buildings){polygon(ctx,b.points);ctx.fillStyle=b.castle?'#bf9968':'#677970';ctx.fill();}
+  path(ctx);ctx.lineWidth=ROAD_WIDTH;ctx.strokeStyle='#fff4cc';ctx.stroke();
+  const start=atDistance(0);
+  ctx.save();ctx.translate(start.x,start.y);ctx.rotate(start.angle);
+  ctx.fillStyle='#fff';ctx.fillRect(-10,-35,20,70);ctx.restore();
+  for(const car of cars){
+    ctx.fillStyle=car.color;ctx.beginPath();ctx.arc(car.x,car.y,car.isPlayer?42:30,0,Math.PI*2);ctx.fill();
+    if(car.isPlayer){
+      ctx.save();ctx.translate(car.x,car.y);ctx.rotate(car.angle);
+      ctx.beginPath();ctx.moveTo(85,0);ctx.lineTo(35,-25);ctx.lineTo(35,25);ctx.closePath();ctx.fill();ctx.restore();
+    }
+  }
+  ctx.restore();
+  text(ctx,'N ↑',x+w-16,y+14,10,'#fff4cc');
+  // Geographic scale uses the same projection as the buildings and paths.
+  const scaleWidth=50*CAMPUS.source.unitsPerMeter*mapScale;
+  ctx.fillStyle='#fff4cc';ctx.fillRect(x+8,y+h-10,scaleWidth,2);
+  text(ctx,'50 m',x+8+scaleWidth/2,y+h-14,8,'#fff4cc');
+
 }
 const garageCars = [makeCar('', '#ff704d', 0, true), makeCar('', '#68bde2', 1), makeCar('', '#c5a5f5', 2), makeCar('', '#f6d16e', 3)];
 function render(dt){

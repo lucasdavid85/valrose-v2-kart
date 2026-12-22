@@ -5,12 +5,13 @@ import { TRACK, ROAD_WIDTH, atDistance } from '../src/race.js';
 import { createCampusScene } from '../src/view3d.js';
 
 test('race samples stay on sourced campus paths, inside the boundary and clear of buildings', () => {
-  assert.ok(Math.abs(TRACK.length/CAMPUS.source.unitsPerMeter-CAMPUS.route.lengthMeters)<.1);
+  assert.ok(TRACK.length/CAMPUS.source.unitsPerMeter<CAMPUS.route.lengthMeters);
+  assert.ok(TRACK.length/CAMPUS.source.unitsPerMeter>CAMPUS.route.lengthMeters*.97);
   for(let distance=0;distance<TRACK.length;distance+=5){
     const p=atDistance(distance);
     assert.ok(insidePolygon(p.x,p.y,CAMPUS.boundary), `outside campus at ${distance}`);
     assert.equal(nearBuilding(p.x,p.y,ROAD_WIDTH/2),false,`road overlaps building at ${distance}`);
-    const onPath=CAMPUS.paths.some(path=>path.kind!=='steps' && path.points.some((b,i)=>i>0 && segmentDistance(p.x,p.y,path.points[i-1],b)<.01));
+    const onPath=CAMPUS.paths.some(path=>path.kind!=='steps' && path.points.some((b,i)=>i>0 && segmentDistance(p.x,p.y,path.points[i-1],b)<=3.01));
     assert.ok(onPath,`not on a mapped path at ${distance}`);
   }
 });

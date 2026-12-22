@@ -1,10 +1,10 @@
 # Valrose Kart 🏁
 
-A self-contained **3D campus kart racer with a chase camera** for desktop and phone browsers. Race three AI opponents along a **1.14 km loop of mapped paths inside Valrose campus**, complete three laps, and compete for a podium and the fastest local time.
+A self-contained **3D campus kart racer with a chase camera** for desktop and phone browsers. Race three AI opponents along a **1.13 km loop of mapped paths inside Valrose campus**, complete three laps, and compete for a podium and the fastest local time.
 
 ## 3D racing
 
-Drive modeled karts along real mapped campus paths, past the Grand Château gardens, chemistry and mathematics buildings, and the Petit Château. Buildings use their mapped footprints, with wall-aligned window bays and full roof outlines. A Tracé-inspired pale map palette emphasizes the park boundary and paths, and both views share the same decorative tree layout. See the [route map and geographic sources](docs/campus-map.md). The default chase camera follows your kart; the **Camera** button cycles through a closer, north-up 3D map following the kart and a full-park overview. A minimap shows all four racers. Desktop and touch controls, three-lap races, and local leaderboards work as before.
+Drive modeled karts along real mapped campus paths, past the Grand Château gardens, chemistry and mathematics buildings, and the Petit Château. Buildings use their mapped footprints, with wall-aligned window bays and full roof outlines. A Tracé-inspired pale map palette emphasizes the park boundary and paths, and both views share the same decorative tree layout. See the [route map and geographic sources](docs/campus-map.md). The default chase camera follows your kart; the **Camera** button cycles through a closer, north-up 3D map following the kart and a full-park overview. A north-up minimap shows all four racers, the player’s heading, château footprints, the start line and a 50 m scale. Desktop and touch controls, three-lap races, and local leaderboards work as before.
 
 The 3D view uses WebGL. If it cannot start, the game displays a notice and uses the original 2D view. If the graphics context is interrupted during a race, the game pauses and offers the 2D view; reload to restore 3D. Trees and architecture remain stylized, and terrain is flat. The player cannot drive through mapped buildings or outside the campus boundary. Karts and handling are scaled for the narrower paths.
 
@@ -68,11 +68,13 @@ Replace `YOUR_SSH_HOST` with the same `user@hostname` or SSH config alias you no
 - **Esc:** pause/resume. Switching tabs or leaving the window also pauses.
 - **Phone:** hold GO and a steering button together; BRAKE slows and then reverses. Tap ↺ to recover (or double-tap the lap/time panel).
 
+The loop now runs in reverse from the same start line: toward the Petit Château first, then the science quarter, returning through the Grand Château gardens. Hold W / ↑ (or GO) for line assistance, and steer to override it. Steering engages smoothly and the kart slows automatically before and through tight bends. Small corners are rounded within 60 cm of the mapped path centerlines, with building and park-boundary clearance checks. Campus cruise is the default, with slower opponents; all opponents also slow for corners.
+
 Pick a driver name, kart color, and pace. Stay on the road: grass slows your kart and does not award race progress. Follow the direction arrows through three full laps. The player has the same maximum speed at each pace; difficulty changes the opponents' pace.
 
 ## Competition
 
-The campus circuit has its own leaderboard. Times from the earlier fictional circuit remain stored separately and are not compared with this route.
+The reversed, assisted campus circuit has its own leaderboard; earlier forward-loop results remain stored separately. Times from the earlier fictional circuit remain stored separately and are not compared with this route.
 
 Four karts race together: one human and three AI opponents. After the human finishes, the independent AI simulation is advanced to its finish to produce complete podium times. You can view the finishing order, race again, or return to the garage.
 
