@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {TRACK, LAPS, ROAD_WIDTH, atDistance, nearest, wrappedDelta, advanceProgress, rankRacers, bestRecords, formatTime} from '../src/race.js';
+import {TRACK, LAPS, ROAD_WIDTH, atDistance, nearest, wrappedDelta, advanceProgress, rankRacers, bestRecords, formatTime, containKart, KART_RADIUS} from '../src/race.js';
 
 test('closed track projections agree with sampled positions across the whole circuit',()=>{
   for(let s=0;s<TRACK.length;s+=17){const p=atDistance(s),n=nearest(p.x,p.y);assert.ok(n.distance<.00001);assert.ok(Math.abs(wrappedDelta(n.s,s))<.00001);}
@@ -68,4 +68,34 @@ test('manual steering overrides assistance and braking can stop and reverse', as
   assert.ok(left.angle<start.angle);assert.ok(right.angle>start.angle);
   for(let i=0;i<120;i++)driveKart(right,{down:true},1/60);
   assert.ok(right.speed<0);
+});
+
+
+test('barrier contact contains the kart without bounce, speed loss or building collisions', async () => {
+  const {nearBuilding,insidePolygon,CAMPUS}=await import('../src/campus.js');
+  for(let distance=0;distance<TRACK.length;distance+=13) for(const side of [-1,1]){
+    const center=atDistance(distance);
+    const car={...atDistance(distance,side*(center.width/2+3)),speed:65,turnRate:2};
+    containKart(car);
+    const p=nearest(car.x,car.y);
+    assert.ok(p.distance<=p.width/2-KART_RADIUS+.01,`outside barrier at ${distance}`);
+    assert.equal(car.speed,65);
+    assert.equal(nearBuilding(car.x,car.y,7),false);
+    assert.ok(insidePolygon(car.x,car.y,CAMPUS.boundary));
+  }
+  const car={...atDistance(100),speed:-20,turnRate:0};
+  const before={...car};
+  assert.equal(containKart(car),false);
+  assert.deepEqual(car,before);
+});
+
+test('road is substantially wider with gradual tapers through constrained areas', () => {
+  let wide=0,total=0;
+  for(const s of TRACK.segments){
+    assert.ok(s.a.width>=22 && s.a.width<=44);
+    assert.ok(Math.abs(s.a.width-s.b.width)<=s.len*.3+1e-6);
+    if(s.a.width>=40) wide+=s.len;
+    total+=s.len;
+  }
+  assert.ok(wide/total>.6);
 });

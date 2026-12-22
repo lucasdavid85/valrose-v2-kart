@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.min.js';
-import { WORLD, ROAD_WIDTH, atDistance } from './race.js';
+import { WORLD, ROAD_WIDTH, atDistance, BARRIERS } from './race.js';
 import { CAMPUS, PARK_TREES } from './campus.js';
 
 // Physics x/y become scene x/z; height is reserved for the models and camera.
@@ -115,10 +115,21 @@ export function createCampusScene(scenery) {
     crowns.setColorAt(i, new THREE.Color().setHSL(.27 + (i % 5) * .008, .16, .43 + (i % 7) * .016));
   });
   scene.add(trunks, crowns);
+  const rails=new THREE.InstancedMesh(cube,material('#f5ead1'),BARRIERS.length);
+  rails.name='track-barriers';
+  const railTransform=new THREE.Object3D();
+  BARRIERS.forEach(({a,b},i)=>{
+    railTransform.position.set((a.x+b.x)/2,3,(a.y+b.y)/2);
+    railTransform.rotation.y=-Math.atan2(b.y-a.y,b.x-a.x);
+    railTransform.scale.set(Math.hypot(b.x-a.x,b.y-a.y)+.3,6,2);
+    railTransform.updateMatrix();rails.setMatrixAt(i,railTransform.matrix);
+    rails.setColorAt(i,new THREE.Color(Math.floor(i/6)%2?'#f5ead1':'#c95e47'));
+  });
+  scene.add(rails);
   const start = atDistance(0), gantry = new THREE.Group();
   gantry.position.set(start.x,0,start.y);gantry.rotation.y=-start.angle;
-  for(const z of [-ROAD_WIDTH/2-3,ROAD_WIDTH/2+3])box(gantry,0,15,z,2,30,2,'#ecdfc3');
-  box(gantry,0,31,0,3,6,ROAD_WIDTH+8,'#173b3e');
+  for(const z of [-start.width/2-3,start.width/2+3])box(gantry,0,15,z,2,30,2,'#ecdfc3');
+  box(gantry,0,31,0,3,6,start.width+8,'#173b3e');
   for(let i=0;i<10;i++)for(let j=0;j<2;j++)box(gantry,1.6,29.5+j*3,-13.5+i*3,.3,3,3,(i+j)%2?'#f5ead1':'#243c42');
   scene.add(gantry);
   return { scene, texture };

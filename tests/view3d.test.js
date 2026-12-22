@@ -30,7 +30,8 @@ test('campus scene has valid geometry and instanced trees', () => {
     for (const number of object.geometry.attributes.position.array) assert.ok(Number.isFinite(number));
     assert.ok(object.scale.toArray().every(n => Number.isFinite(n) && n > 0));
   });
-  assert.equal(instanced, 2);
+  assert.equal(instanced, 3);
+  assert.ok(scene.getObjectByName('track-barriers').count>100);
 });
 
 test('3D kart front follows the physics heading and its body clears the road', () => {

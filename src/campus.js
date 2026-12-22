@@ -35,7 +35,7 @@ export function createParkTrees() {
     const radius = 10 + random() * 13;
     if (!insidePolygon(x, y, CAMPUS.boundary) ||
         CAMPUS.boundary.some((p, j) => segmentDistance(x, y, p, CAMPUS.boundary[(j + 1) % CAMPUS.boundary.length]) < radius) ||
-        nearCampusPath(x, y, radius + 16) || nearBuilding(x, y, radius + 10) ||
+        nearCampusPath(x, y, radius + 26) || nearBuilding(x, y, radius + 10) ||
         CAMPUS.water.some(pond => insidePolygon(x, y, pond.points) || pond.points.some((p, j) => segmentDistance(x, y, p, pond.points[(j + 1) % pond.points.length]) < radius)) ||
         trees.some(t => Math.hypot(t.x - x, t.y - y) < (t.radius + radius) * .85)) continue;
     trees.push({ x, y, radius });

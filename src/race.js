@@ -1,7 +1,8 @@
 /** Race centerline follows mapped paths with small, clearance-checked corner fillets. */
 import { CAMPUS, insidePolygon, nearBuilding, segmentDistance } from './campus.js';
 export const WORLD = CAMPUS.world;
-export const ROAD_WIDTH = 22;
+export const ROAD_WIDTH = 44;
+export const KART_RADIUS = 6;
 export const LAPS = 3;
 export const PACES = { rookie: { label: 'Campus cruise', speed: 72 }, club: { label: 'Club race', speed: 92 }, pro: { label: 'Grand Prix', speed: 116 } };
 const mod = (a,b) => ((a%b)+b)%b;
@@ -23,8 +24,8 @@ export function makeTrack(){
     });
     const safe=curve.every(([x,y])=>
       Math.min(segmentDistance(x,y,a,b),segmentDistance(x,y,b,c))<=3 &&
-      insidePolygon(x,y,CAMPUS.boundary) && !nearBuilding(x,y,ROAD_WIDTH/2+1) &&
-      CAMPUS.boundary.every((p,j)=>segmentDistance(x,y,p,CAMPUS.boundary[(j+1)%CAMPUS.boundary.length])>ROAD_WIDTH/2+1));
+      insidePolygon(x,y,CAMPUS.boundary) && !nearBuilding(x,y,12) &&
+      CAMPUS.boundary.every((p,j)=>segmentDistance(x,y,p,CAMPUS.boundary[(j+1)%CAMPUS.boundary.length])>12));
     return safe ? curve : [b];
   });
   for (let i=0;i<rounded.length;i++) {
@@ -34,6 +35,19 @@ export function makeTrack(){
     const count=Math.max(1,Math.ceil(length/4));
     for(let j=0;j<count;j++) points.push({x:a[0]+(b[0]-a[0])*j/count,y:a[1]+(b[1]-a[1])*j/count});
   }
+  // Reserve space for the barrier without moving mapped buildings or the park edge.
+  for(const p of points){
+    let clearance=ROAD_WIDTH/2+2;
+    for(const polygon of [CAMPUS.boundary,...CAMPUS.buildings.map(b=>b.points)])
+      for(let i=0;i<polygon.length;i++) clearance=Math.min(clearance,segmentDistance(p.x,p.y,polygon[i],polygon[(i+1)%polygon.length]));
+    p.width=Math.min(ROAD_WIDTH,Math.max(22,(clearance-2)*2));
+  }
+  // Limit width changes to gentle tapers, including across the start line.
+  for(let pass=0;pass<2;pass++) for(const direction of [1,-1])
+    for(let n=0;n<points.length;n++){
+      const i=direction===1?n:points.length-1-n,p=points[i],q=points[mod(i-direction,points.length)];
+      p.width=Math.min(p.width,q.width+Math.hypot(p.x-q.x,p.y-q.y)*.3);
+    }
   let length=0;
   const segments=points.map((a,i)=>{const b=points[(i+1)%points.length],dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);const s={a,b,dx,dy,len,start:length};length+=len;return s;});
   return {points,segments,length};
@@ -43,14 +57,14 @@ export function atDistance(distance,offset=0){
   const d=mod(distance,TRACK.length);
   const s=TRACK.segments.find(s=>s.start+s.len>=d)??TRACK.segments.at(-1);
   const t=(d-s.start)/s.len,angle=Math.atan2(s.dy,s.dx);
-  return {x:s.a.x+s.dx*t-Math.sin(angle)*offset,y:s.a.y+s.dy*t+Math.cos(angle)*offset,angle};
+  return {x:s.a.x+s.dx*t-Math.sin(angle)*offset,y:s.a.y+s.dy*t+Math.cos(angle)*offset,angle,width:s.a.width+(s.b.width-s.a.width)*t};
 }
 export function nearest(x,y){
   let best={distance:Infinity,s:0,x:0,y:0,angle:0};
   for(const seg of TRACK.segments){
     const t=Math.max(0,Math.min(1,((x-seg.a.x)*seg.dx+(y-seg.a.y)*seg.dy)/(seg.len**2)));
     const px=seg.a.x+t*seg.dx,py=seg.a.y+t*seg.dy,d=Math.hypot(x-px,y-py);
-    if(d<best.distance)best={distance:d,s:seg.start+t*seg.len,x:px,y:py,angle:Math.atan2(seg.dy,seg.dx)};
+    if(d<best.distance)best={distance:d,s:seg.start+t*seg.len,x:px,y:py,angle:Math.atan2(seg.dy,seg.dx),width:seg.a.width+(seg.b.width-seg.a.width)*t};
   }
   return best;
 }
@@ -58,7 +72,7 @@ export function wrappedDelta(current,previous){let delta=current-previous; if(de
 /** Only nearby, on-road movement earns progress; each ordered gate must be passed. */
 export function advanceProgress(car,projection,maxMovement){
   const delta=wrappedDelta(projection.s,car.lastS);car.lastS=projection.s;
-  if(projection.distance>ROAD_WIDTH*.65 || Math.abs(delta)>maxMovement+8)return false;
+  if(projection.distance>(projection.width??ROAD_WIDTH)/2 || Math.abs(delta)>maxMovement+8)return false;
   car.progress+=delta;
   while(car.progress >= car.nextGate*TRACK.length/8)car.nextGate++;
   return car.progress>=LAPS*TRACK.length && car.nextGate>LAPS*8;
@@ -78,7 +92,7 @@ export function cornerSpeed(distance) {
 /** Gentle line assistance and automatic corner braking; steering always overrides assistance. */
 export function driveKart(car, input, dt) {
   const projection = nearest(car.x,car.y);
-  const offroad = projection.distance > ROAD_WIDTH/2-2.5;
+  const offroad = projection.distance > projection.width/2-2.5;
   const cornerLimit = cornerSpeed(projection.s);
   if(input.up) car.speed+=75*dt;
   if(input.down) car.speed-=(car.speed>0?160:60)*dt;
@@ -97,4 +111,30 @@ export function driveKart(car, input, dt) {
     car.angle+=Math.max(-4*dt,Math.min(4*dt,correction*(1-Math.exp(-12*dt))));
   }
   return {offroad};
+}
+
+/** Keep contact gentle: slide along the road edge, without bouncing or reversing. */
+export function containKart(car) {
+  const p=nearest(car.x,car.y), limit=p.width/2-KART_RADIUS;
+  if(p.distance<=limit) return false;
+  const nx=(car.x-p.x)/p.distance,ny=(car.y-p.y)/p.distance;
+  car.x=p.x+nx*limit;car.y=p.y+ny*limit;
+  const forward=Math.cos(car.angle-p.angle)>=0;
+  car.angle=p.angle+(forward?0:Math.PI);
+  car.turnRate=0;
+  return true;
+}
+
+// Omit internal edges where nearby sections of the racing surface overlap.
+// This prevents a rail cutting across the driving corridor at tight garden bends.
+export const BARRIERS = [];
+for(let d=0;d<TRACK.length;d+=4) for(const side of [-1,1]){
+  const end=Math.min(d+4,TRACK.length);
+  const a=atDistance(d,side*atDistance(d).width/2);
+  const b=atDistance(end,side*atDistance(end).width/2);
+  const visible=[0,.5,1].every(t=>{
+    const p=nearest(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t);
+    return p.distance>=p.width/2-1;
+  });
+  if(visible && Math.hypot(b.x-a.x,b.y-a.y)>.05) BARRIERS.push({a,b});
 }

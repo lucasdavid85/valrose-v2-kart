@@ -1,4 +1,4 @@
-import { WORLD, ROAD_WIDTH, TRACK, LAPS, PACES, atDistance, nearest, advanceProgress, formatTime, rankRacers, bestRecords, driveKart, cornerSpeed } from './race.js';
+import { WORLD, ROAD_WIDTH, TRACK, LAPS, PACES, atDistance, nearest, advanceProgress, formatTime, rankRacers, bestRecords, driveKart, cornerSpeed, containKart, BARRIERS } from './race.js';
 
 import { CAMPUS, insidePolygon, nearBuilding, PARK_TREES } from './campus.js';
 import { create3DView } from './view3d.js';
@@ -7,7 +7,7 @@ const $=id=>document.getElementById(id);
 const canvas=$('track'), ctx=canvas.getContext('2d');
 const keys=new Set();
 // Reversed direction and assisted handling have their own leaderboard.
-const STORAGE='valrose-kart.valrose-rounded-reverse.v4';
+const STORAGE='valrose-kart.valrose-wide-barriers.v5';
 let state='garage', previousState='racing', cars=[], player, elapsed=0, countdown=3.5, lastFrame=0, width=0, height=0, lastLap=0, messageUntil=0, records=[], storageAvailable=true;
 let settings={name:'Campus legend',color:'#ff704d',pace:'rookie'};
 try {const saved=JSON.parse(localStorage.getItem(STORAGE)||'[]');if(Array.isArray(saved))records=saved.filter(r=>r && typeof r.name==='string' && r.name.length<=18 && Object.hasOwn(PACES,r.pace) && Number.isFinite(r.time) && r.time>0 && Number.isInteger(r.position) && r.position>=1 && r.position<=4 && typeof r.date==='string').slice(-500);}catch{storageAvailable=false;}
@@ -32,11 +32,18 @@ function drawScenery(){
   }
   g.setLineDash([]);
   for(const pond of CAMPUS.water){polygon(g,pond.points);g.fillStyle='#77aaa6';g.fill();}
-  path(g);g.strokeStyle='#fff9e8';g.lineWidth=ROAD_WIDTH+4;g.stroke();
-  path(g);g.strokeStyle='#b5956f';g.lineWidth=ROAD_WIDTH;g.stroke();
+  for(const extra of [4,0]) for(const segment of TRACK.segments){
+    g.beginPath();g.moveTo(segment.a.x,segment.a.y);g.lineTo(segment.b.x,segment.b.y);
+    g.lineWidth=Math.min(segment.a.width,segment.b.width)+extra;
+    g.strokeStyle=extra?'#fff9e8':'#b5956f';g.stroke();
+  }
+  BARRIERS.forEach(({a,b},i)=>{
+    g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);
+    g.lineWidth=2;g.strokeStyle=Math.floor(i/6)%2?'#f5ead1':'#c95e47';g.stroke();
+  });
   for(let d=40;d<TRACK.length;d+=55){const p=atDistance(d);g.save();g.translate(p.x,p.y);g.rotate(p.angle);g.strokeStyle='#fff4cc';g.lineWidth=2.5;g.beginPath();g.moveTo(-4,-3);g.lineTo(1,0);g.lineTo(-4,3);g.stroke();g.restore();}
   const start=atDistance(0);g.save();g.translate(start.x,start.y);g.rotate(start.angle);
-  for(let i=0;i<2;i++)for(let j=0;j<8;j++){g.fillStyle=(i+j)%2?'#25353a':'#eee5cf';g.fillRect(i*3-3,j*ROAD_WIDTH/8-ROAD_WIDTH/2,3,ROAD_WIDTH/8);}g.restore();
+  for(let i=0;i<2;i++)for(let j=0;j<8;j++){g.fillStyle=(i+j)%2?'#25353a':'#eee5cf';g.fillRect(i*3-3,j*start.width/8-start.width/2,3,start.width/8);}g.restore();
   for(const b of buildings){polygon(g,b.points);g.fillStyle=b.castle?'#c5ad8c':'#a9aaa0';g.fill();g.strokeStyle='#707c73';g.lineWidth=2;g.stroke();}
   for(const tree of PARK_TREES){
     g.fillStyle='#729372';g.beginPath();g.arc(tree.x,tree.y,tree.radius,0,Math.PI*2);g.fill();
@@ -105,7 +112,8 @@ function updateBot(car,dt,time){
   car.speed=Math.min(PACES[settings.pace].speed,cornerSpeed(car.progress))*{rookie:.65,club:.8,pro:.95}[settings.pace]*car.paceFactor;
   const old=car.progress;car.progress+=car.speed*dt;
   if(car.progress>=TRACK.length*LAPS){car.finishTime=time-dt+(TRACK.length*LAPS-old)/car.speed;car.progress=TRACK.length*LAPS;}
-  const p=atDistance(car.progress,car.offset*.65);car.x=p.x;car.y=p.y;car.angle=p.angle;
+  const lane=Math.sign(car.offset)*Math.max(0,atDistance(car.progress).width/2-9)*.7;
+  const p=atDistance(car.progress,lane);car.x=p.x;car.y=p.y;car.angle=p.angle;
 }
 function step(dt){
   if(state==='countdown'){countdown-=dt;$('race-message').textContent=countdown>.5?String(Math.ceil(countdown-.5)):'GO!';if(countdown<=0){state='racing';messageUntil=.75;}return;}
@@ -115,12 +123,9 @@ function step(dt){
   const {offroad}=driveKart(player,{up,down,left,right,brake:keys.has('Space')},dt);
   const oldX=player.x,oldY=player.y;
   player.x=Math.max(15,Math.min(WORLD.width-15,player.x+Math.cos(player.angle)*player.speed*dt));player.y=Math.max(15,Math.min(WORLD.height-15,player.y+Math.sin(player.angle)*player.speed*dt));
-  for(const bot of cars.slice(1)){
-    updateBot(bot,dt,elapsed);
-    if(bot.finishTime!==null)continue;
-    const dx=player.x-bot.x,dy=player.y-bot.y,dist=Math.hypot(dx,dy);
-    if(dist<12&&dist>0){player.x+=dx/dist*(12-dist);player.y+=dy/dist*(12-dist);player.speed*=.96;}
-  }
+  // Non-contact opponents cannot shove or slow the human kart.
+  for(const bot of cars.slice(1)) updateBot(bot,dt,elapsed);
+  containKart(player);
   if(!insidePolygon(player.x,player.y,CAMPUS.boundary)||nearBuilding(player.x,player.y,7)){player.x=oldX;player.y=oldY;player.speed*=-.15;}
   const projection=nearest(player.x,player.y);
   const finished=advanceProgress(player,projection,Math.hypot(player.x-oldX,player.y-oldY)*1.5);
@@ -156,7 +161,11 @@ function drawMinimap(){
     ctx.lineWidth=p.kind==='service'?22:8;ctx.stroke();
   }
   for(const b of buildings){polygon(ctx,b.points);ctx.fillStyle=b.castle?'#bf9968':'#677970';ctx.fill();}
-  path(ctx);ctx.lineWidth=ROAD_WIDTH;ctx.strokeStyle='#fff4cc';ctx.stroke();
+  ctx.strokeStyle='#fff4cc';
+  for(const segment of TRACK.segments){
+    ctx.beginPath();ctx.moveTo(segment.a.x,segment.a.y);ctx.lineTo(segment.b.x,segment.b.y);
+    ctx.lineWidth=Math.min(segment.a.width,segment.b.width);ctx.stroke();
+  }
   const start=atDistance(0);
   ctx.save();ctx.translate(start.x,start.y);ctx.rotate(start.angle);
   ctx.fillStyle='#fff';ctx.fillRect(-10,-35,20,70);ctx.restore();

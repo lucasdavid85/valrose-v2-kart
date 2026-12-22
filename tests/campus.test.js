@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CAMPUS, insidePolygon, nearBuilding, segmentDistance } from '../src/campus.js';
-import { TRACK, ROAD_WIDTH, atDistance } from '../src/race.js';
+import { TRACK, ROAD_WIDTH, atDistance, nearest, BARRIERS } from '../src/race.js';
 import { createCampusScene } from '../src/view3d.js';
 
 test('race samples stay on sourced campus paths, inside the boundary and clear of buildings', () => {
@@ -10,7 +10,7 @@ test('race samples stay on sourced campus paths, inside the boundary and clear o
   for(let distance=0;distance<TRACK.length;distance+=5){
     const p=atDistance(distance);
     assert.ok(insidePolygon(p.x,p.y,CAMPUS.boundary), `outside campus at ${distance}`);
-    assert.equal(nearBuilding(p.x,p.y,ROAD_WIDTH/2),false,`road overlaps building at ${distance}`);
+    assert.equal(nearBuilding(p.x,p.y,p.width/2),false,`road overlaps building at ${distance}`);
     const onPath=CAMPUS.paths.some(path=>path.kind!=='steps' && path.points.some((b,i)=>i>0 && segmentDistance(p.x,p.y,path.points[i-1],b)<=3.01));
     assert.ok(onPath,`not on a mapped path at ${distance}`);
   }
@@ -68,5 +68,19 @@ test('decorative tree canopies remain inside campus and clear of mapped paths an
     for (let i=0;i<CAMPUS.boundary.length;i++) {
       assert.ok(segmentDistance(tree.x,tree.y,CAMPUS.boundary[i],CAMPUS.boundary[(i+1)%CAMPUS.boundary.length]) >= tree.radius);
     }
+  }
+});
+
+
+test('barriers leave the racing corridor open and widened road stays clear of trees', async () => {
+  const {PARK_TREES}=await import('../src/campus.js');
+  assert.ok(BARRIERS.length>100);
+  for(const {a,b} of BARRIERS){
+    const p=nearest((a.x+b.x)/2,(a.y+b.y)/2);
+    assert.ok(p.distance>=p.width/2-1.001);
+  }
+  for(const tree of PARK_TREES){
+    const p=nearest(tree.x,tree.y);
+    assert.ok(p.distance>p.width/2+tree.radius);
   }
 });
