@@ -1,6 +1,6 @@
 import { WORLD, ROAD_WIDTH, TRACK, LAPS, PACES, atDistance, nearest, advanceProgress, formatTime, rankRacers, bestRecords } from './race.js';
 
-import { CAMPUS, insidePolygon, nearBuilding, nearCampusPath } from './campus.js';
+import { CAMPUS, insidePolygon, nearBuilding, PARK_TREES } from './campus.js';
 import { create3DView } from './view3d.js';
 
 const $=id=>document.getElementById(id);
@@ -15,35 +15,34 @@ try {const saved=JSON.parse(localStorage.getItem(STORAGE)||'[]');if(Array.isArra
 // Draw the scenery once, then reuse it each frame.
 const scenery=document.createElement('canvas');scenery.width=WORLD.width;scenery.height=WORLD.height;
 const g=scenery.getContext('2d');
-let seed=17;function random(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;}
 function path(context){context.beginPath();TRACK.points.forEach((p,i)=>i?context.lineTo(p.x,p.y):context.moveTo(p.x,p.y));context.closePath();}
 function rounded(context,x,y,w,h,r,fill){context.fillStyle=fill;context.beginPath();context.roundRect(x,y,w,h,r);context.fill();}
 function text(context,label,x,y,size=14,color='#e1e9d4'){context.fillStyle=color;context.font=`600 ${size}px system-ui`;context.textAlign='center';context.fillText(label,x,y);}
 const buildings=CAMPUS.buildings;
 function polygon(context,points){context.beginPath();points.forEach(([x,y],i)=>i?context.lineTo(x,y):context.moveTo(x,y));context.closePath();}
 function drawScenery(){
-  g.fillStyle='#748373';g.fillRect(0,0,WORLD.width,WORLD.height);
-  polygon(g,CAMPUS.boundary);g.fillStyle='#688854';g.fill();g.strokeStyle='#c2baa4';g.lineWidth=5;g.stroke();
+  g.fillStyle='#e0dfd5';g.fillRect(0,0,WORLD.width,WORLD.height);
+  polygon(g,CAMPUS.boundary);g.fillStyle='#c2d2b5';g.fill();g.strokeStyle='#647b68';g.lineWidth=7;g.stroke();
   // All background paths use the same map projection as the race and building footprints.
   for(const p of CAMPUS.paths){
     g.beginPath();p.points.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));
-    g.strokeStyle=p.kind==='steps'?'#9b9d8e':'#c6b998';g.lineWidth=p.kind==='service'?24:10;
+    g.strokeStyle='#a5ae9c';g.lineWidth=p.kind==='service'?26:12;g.lineJoin='round';g.lineCap='round';g.stroke();
+    g.strokeStyle=p.kind==='steps'?'#909d91':'#f3eedc';g.lineWidth=p.kind==='service'?22:8;
     g.setLineDash(p.kind==='steps'?[3,3]:[]);g.lineJoin='round';g.lineCap='round';g.stroke();
   }
   g.setLineDash([]);
   for(const pond of CAMPUS.water){polygon(g,pond.points);g.fillStyle='#77aaa6';g.fill();}
-  path(g);g.strokeStyle='#f0d7a1';g.lineWidth=ROAD_WIDTH+4;g.stroke();
-  path(g);g.strokeStyle='#847a68';g.lineWidth=ROAD_WIDTH;g.stroke();
+  path(g);g.strokeStyle='#fff9e8';g.lineWidth=ROAD_WIDTH+4;g.stroke();
+  path(g);g.strokeStyle='#b5956f';g.lineWidth=ROAD_WIDTH;g.stroke();
   for(let d=40;d<TRACK.length;d+=100){const p=atDistance(d);g.save();g.translate(p.x,p.y);g.rotate(p.angle);g.strokeStyle='#ffe2a2';g.lineWidth=2;g.beginPath();g.moveTo(-4,-3);g.lineTo(1,0);g.lineTo(-4,3);g.stroke();g.restore();}
   const start=atDistance(0);g.save();g.translate(start.x,start.y);g.rotate(start.angle);
   for(let i=0;i<2;i++)for(let j=0;j<8;j++){g.fillStyle=(i+j)%2?'#25353a':'#eee5cf';g.fillRect(i*3-3,j*ROAD_WIDTH/8-ROAD_WIDTH/2,3,ROAD_WIDTH/8);}g.restore();
   for(const b of buildings){polygon(g,b.points);g.fillStyle=b.castle?'#c5ad8c':'#a9aaa0';g.fill();g.strokeStyle='#707c73';g.lineWidth=2;g.stroke();}
-  for(let i=0;i<1600;i++){
-    const x=random()*WORLD.width,y=random()*WORLD.height,r=5+random()*9;
-    if(!insidePolygon(x,y,CAMPUS.boundary)||nearCampusPath(x,y,r+14)||nearBuilding(x,y,r+8))continue;
-    g.fillStyle=['#365b40','#517345','#607d4b'][Math.floor(random()*3)];g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill();
+  for(const tree of PARK_TREES){
+    g.fillStyle='#729372';g.beginPath();g.arc(tree.x,tree.y,tree.radius,0,Math.PI*2);g.fill();
+    g.strokeStyle='#577b60';g.lineWidth=1;g.stroke();
   }
-  for(const b of buildings)if(b.label){text(g,b.label,b.x+b.w/2,b.y-8,11,'#f1ecda');}
+  for(const b of buildings)if(b.label){text(g,b.label,b.x+b.w/2,b.y-8,11,'#334d44');}
   text(g,'ENTRÉE VALROSE · DÉPART',start.x+80,start.y+40,13);
 }
 drawScenery();
@@ -53,7 +52,7 @@ try {
   $('camera-button').hidden = false;
   $('camera-button').onclick = () => {
     const mode = view3d.toggle();
-    $('camera-button').textContent = mode === 'chase' ? 'Camera: chase' : 'Camera: overhead';
+    $('camera-button').textContent = {chase:'Camera: chase',map:'Camera: 3D map',overview:'Camera: full park'}[mode];
     canvas.focus({preventScroll:true});
   };
   $('scene3d').addEventListener('webglcontextlost', event => {
@@ -153,7 +152,7 @@ function drawCar(car){
 function drawMinimap(){
   if(state==='garage')return;
   const h=150,w=h*WORLD.width/WORLD.height,x=width-w-15,y=166;
-  rounded(ctx,x,y,w,h,10,'#10232dcc');ctx.save();ctx.translate(x+5,y+5);const mapScale=Math.min((w-10)/WORLD.width,(h-10)/WORLD.height);ctx.scale(mapScale,mapScale);polygon(ctx,CAMPUS.boundary);ctx.fillStyle='#43644c';ctx.fill();path(ctx);ctx.lineWidth=20;ctx.strokeStyle='#90b5a1';ctx.stroke();for(const car of cars){ctx.fillStyle=car.color;ctx.beginPath();ctx.arc(car.x,car.y,car.isPlayer?42:30,0,Math.PI*2);ctx.fill();}ctx.restore();
+  rounded(ctx,x,y,w,h,10,'#10232dcc');ctx.save();ctx.translate(x+5,y+5);const mapScale=Math.min((w-10)/WORLD.width,(h-10)/WORLD.height);ctx.scale(mapScale,mapScale);polygon(ctx,CAMPUS.boundary);ctx.fillStyle='#b8caaa';ctx.fill();for(const b of buildings){polygon(ctx,b.points);ctx.fillStyle='#677970';ctx.fill();}for(const p of CAMPUS.paths){ctx.beginPath();p.points.forEach(([px,py],i)=>i?ctx.lineTo(px,py):ctx.moveTo(px,py));ctx.strokeStyle='#e9e5d4';ctx.lineWidth=8;ctx.stroke();}path(ctx);ctx.lineWidth=20;ctx.strokeStyle='#90b5a1';ctx.stroke();for(const car of cars){ctx.fillStyle=car.color;ctx.beginPath();ctx.arc(car.x,car.y,car.isPlayer?42:30,0,Math.PI*2);ctx.fill();}ctx.restore();
 }
 const garageCars = [makeCar('', '#ff704d', 0, true), makeCar('', '#68bde2', 1), makeCar('', '#c5a5f5', 2), makeCar('', '#f6d16e', 3)];
 function render(dt){

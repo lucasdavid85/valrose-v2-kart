@@ -56,3 +56,16 @@ test('staggered starting grid fits the road and stays clear of buildings', () =>
     assert.equal(nearBuilding(p.x,p.y,7),false);
   }
 });
+
+test('decorative tree canopies remain inside campus and clear of mapped paths and buildings', async () => {
+  const { PARK_TREES, nearCampusPath } = await import('../src/campus.js');
+  assert.ok(PARK_TREES.length > 30);
+  for (const tree of PARK_TREES) {
+    assert.ok(insidePolygon(tree.x, tree.y, CAMPUS.boundary));
+    assert.equal(nearBuilding(tree.x, tree.y, tree.radius), false);
+    assert.equal(nearCampusPath(tree.x, tree.y, tree.radius), false);
+    for (let i=0;i<CAMPUS.boundary.length;i++) {
+      assert.ok(segmentDistance(tree.x,tree.y,CAMPUS.boundary[i],CAMPUS.boundary[(i+1)%CAMPUS.boundary.length]) >= tree.radius);
+    }
+  }
+});

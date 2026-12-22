@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.min.js';
 import { WORLD, ROAD_WIDTH, atDistance } from './race.js';
-import { CAMPUS, insidePolygon, nearBuilding, nearCampusPath } from './campus.js';
+import { CAMPUS, PARK_TREES } from './campus.js';
 
 // Physics x/y become scene x/z; height is reserved for the models and camera.
 const materials = new Map();
@@ -44,16 +44,46 @@ export function createKart(color) {
   return kart;
 }
 
+// Decorative window bays follow the actual wall direction, including rotated wings.
+// Batch all windows of a building into one mesh to keep draw calls bounded.
+function addFacade(scene, building) {
+  const vertices = [];
+  const points = building.points;
+  const area = points.reduce((sum,p,i) => {const q=points[(i+1)%points.length];return sum+p[0]*q[1]-q[0]*p[1];},0);
+  const floorHeight = 16;
+  for (let i=0;i<points.length;i++) {
+    const a=points[i], b=points[(i+1)%points.length];
+    const length=Math.hypot(b[0]-a[0],b[1]-a[1]);
+    if(length<13) continue;
+    const dx=(b[0]-a[0])/length, dz=(b[1]-a[1])/length;
+    const sign=area>0?1:-1, nx=dz*sign*.25, nz=-dx*sign*.25;
+    const bays=Math.floor(length/13);
+    for(let floor=0;floor<Math.floor(building.height/floorHeight);floor++) for(let bay=0;bay<bays;bay++) {
+      const center=length*(bay+.5)/bays, half=building.castle?2.3:3.3;
+      const low=5+floor*floorHeight, high=Math.min(low+7,building.height-3);
+      if(high<=low) continue;
+      const left=[a[0]+dx*(center-half)+nx,a[1]+dz*(center-half)+nz];
+      const right=[a[0]+dx*(center+half)+nx,a[1]+dz*(center+half)+nz];
+      vertices.push(left[0],low,left[1],right[0],low,right[1],right[0],high,right[1],left[0],low,left[1],right[0],high,right[1],left[0],high,left[1]);
+    }
+  }
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+  geometry.computeVertexNormals();
+  const windows=new THREE.Mesh(geometry,new THREE.MeshLambertMaterial({color:building.castle?'#657777':'#728b90',side:THREE.DoubleSide}));
+  windows.name=`facade-${building.osmId}`; scene.add(windows);
+}
+
 export function createCampusScene(scenery) {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#a8d7e5');
-  scene.fog = new THREE.Fog('#a8d7e5', 3000, 7000);
-  scene.add(new THREE.HemisphereLight('#fff8e4', '#53794d', 2.2));
-  const sun = new THREE.DirectionalLight('#fff0d4', 2.1); sun.position.set(-400, 900, 200); scene.add(sun);
+  scene.background = new THREE.Color('#e9eee8');
+  scene.fog = new THREE.Fog('#e9eee8', 3000, 7000);
+  scene.add(new THREE.HemisphereLight('#fff8e4', '#85927e', 1.6));
+  const sun = new THREE.DirectionalLight('#fff5e3', 1.5); sun.position.set(-400, 900, 200); scene.add(sun);
   const texture = new THREE.CanvasTexture(scenery); texture.colorSpace = THREE.SRGBColorSpace;
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(WORLD.width, WORLD.height), new THREE.MeshLambertMaterial({ map: texture }));
   ground.rotation.x = -Math.PI / 2; ground.position.set(WORLD.width / 2, 0, WORLD.height / 2); scene.add(ground);
-  const lawn = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000), material('#71965c'));
+  const lawn = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000), material('#e0dfd5'));
   lawn.rotation.x = -Math.PI / 2; lawn.position.set(WORLD.width/2, -1, WORLD.height/2); scene.add(lawn);
   const buildings = CAMPUS.buildings;
   for (const b of buildings) {
@@ -63,38 +93,28 @@ export function createCampusScene(scenery) {
     shape.closePath();
     const geometry = new THREE.ExtrudeGeometry(shape, {depth:b.height,bevelEnabled:false});
     geometry.rotateX(-Math.PI/2);
-    const mesh = new THREE.Mesh(geometry, [material(b.castle?'#687c88':'#abb3aa'),material(b.castle?'#e6d3ad':'#d7d4be')]);
+    const mesh = new THREE.Mesh(geometry, [material(b.castle?'#78828a':'#bdc4bf'),material(b.castle?'#eadcc5':'#e7e5da')]);
     mesh.userData.osmId = b.osmId; scene.add(mesh);
-    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geometry,30),new THREE.LineBasicMaterial({color:'#647267',transparent:true,opacity:.35}));
+    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geometry,30),new THREE.LineBasicMaterial({color:'#647267',transparent:true,opacity:.6}));
     scene.add(edges);
-    if(b.castle){
-      const cap = new THREE.Mesh(new THREE.ConeGeometry(Math.min(b.w,b.d)*.28,24,4),material('#5e7380'));
-      cap.position.set(b.x+b.w/2,b.height+12,b.y+b.d/2);cap.rotation.y=Math.PI/4;scene.add(cap);
-    }
+    // Roof rims follow every recess of the footprint; no invented central tower.
+    const rim = new THREE.BufferGeometry().setFromPoints(b.points.map(([x,z]) => new THREE.Vector3(x,b.height+.3,z)));
+    scene.add(new THREE.LineLoop(rim, new THREE.LineBasicMaterial({color:'#53605c'})));
+    addFacade(scene, b);
   }
-  let seed = 42;
-  const random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-  const trees = [];
-  for (let i = 0; i < 1500; i++) {
-    const x = random() * WORLD.width, z = random() * WORLD.height, size = 10 + random() * 13;
-    if (!insidePolygon(x,z,CAMPUS.boundary) || nearCampusPath(x,z,size+16) || nearBuilding(x,z,size+10)) continue;
-    trees.push({ x, z, size });
-  }
-  // Instancing keeps the botanical park down to two draw calls.
-  const trunks = new THREE.InstancedMesh(trunk, material('#876b50'), trees.length);
-  const crowns = new THREE.InstancedMesh(crown, material('#50814b'), trees.length);
+  const boundary = new THREE.BufferGeometry().setFromPoints(CAMPUS.boundary.map(([x,z]) => new THREE.Vector3(x,.6,z)));
+  const perimeter = new THREE.LineLoop(boundary,new THREE.LineBasicMaterial({color:'#647b68'}));
+  perimeter.name = 'mapped-campus-boundary'; scene.add(perimeter);
+  // One shared vegetation layout for the 2D map and the 3D scene.
+  const trunks = new THREE.InstancedMesh(trunk, material('#887764'), PARK_TREES.length);
+  const crowns = new THREE.InstancedMesh(crown, material('#759675'), PARK_TREES.length);
   const transform = new THREE.Object3D();
-  trees.forEach((t, i) => {
-    transform.position.set(t.x, 12, t.z); transform.scale.set(1, 1, 1); transform.updateMatrix(); trunks.setMatrixAt(i, transform.matrix);
-    transform.position.y = 25 + t.size * .6; transform.scale.set(t.size, t.size * 1.25, t.size); transform.updateMatrix(); crowns.setMatrixAt(i, transform.matrix);
-    crowns.setColorAt(i, new THREE.Color().setHSL(.25 + random() * .08, .3, .3 + random() * .15));
+  PARK_TREES.forEach((t, i) => {
+    transform.position.set(t.x, 12, t.y); transform.scale.set(.55, 1, .55); transform.updateMatrix(); trunks.setMatrixAt(i, transform.matrix);
+    transform.position.y = 25 + t.radius * .6; transform.scale.set(t.radius, t.radius * 1.25, t.radius); transform.updateMatrix(); crowns.setMatrixAt(i, transform.matrix);
+    crowns.setColorAt(i, new THREE.Color().setHSL(.27 + (i % 5) * .008, .16, .43 + (i % 7) * .016));
   });
   scene.add(trunks, crowns);
-  // Mountains beyond the circuit evoke the hills above Nice.
-  for (let i = 0; i < 12; i++) {
-    const mountain = new THREE.Mesh(new THREE.ConeGeometry(260 + random() * 180, 240 + random() * 240, 5), material('#88a79d'));
-    mountain.position.set(-1000 + i * 320, 80, -650 - random() * 250); scene.add(mountain);
-  }
   const start = atDistance(0), gantry = new THREE.Group();
   gantry.position.set(start.x,0,start.y);gantry.rotation.y=-start.angle;
   for(const z of [-ROAD_WIDTH/2-3,ROAD_WIDTH/2+3])box(gantry,0,15,z,2,30,2,'#ecdfc3');
@@ -135,7 +155,7 @@ export function create3DView(scenery, host) {
   host.classList.add('has-3d');
   return {
     resize(w, h) { renderer.setSize(w, h, false); camera.aspect = w / Math.max(h, 1); camera.updateProjectionMatrix(); },
-    toggle() { mode = mode === 'chase' ? 'overview' : 'chase'; return mode; },
+    toggle() { mode = {chase:'map',map:'overview',overview:'chase'}[mode]; return mode; },
     render(cars, player, state, dt) {
       if (cars.length !== models.length || cars.some((c, i) => c.color !== colors[i])) {
         for (const model of models) { scene.remove(model); model.traverse(o => { if (o.isMesh && o.material.transparent) { o.geometry.dispose(); o.material.dispose(); } }); }
@@ -145,6 +165,10 @@ export function create3DView(scenery, host) {
       const currentMode = state === 'garage' ? 'garage' : mode;
       let pose;
       if (currentMode === 'chase' && player) pose = chasePose(player, camera.aspect);
+      else if (currentMode === 'map' && player) {
+        const distance = camera.aspect < 1 ? 390 : 300;
+        pose = {position:new THREE.Vector3(player.x, distance, player.y + distance*.7),target:new THREE.Vector3(player.x,0,player.y)};
+      }
       else {
         const extent=Math.max(WORLD.height,WORLD.width/camera.aspect);
         pose={position:new THREE.Vector3(WORLD.width/2,extent*1.05,WORLD.height/2+extent*.45),target:new THREE.Vector3(WORLD.width/2,0,WORLD.height/2)};

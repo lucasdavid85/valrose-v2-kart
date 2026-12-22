@@ -27,7 +27,11 @@ The selected route connects original path nodes. `race.js` only subdivides those
 
 - Route centerlines and building footprints are map-based, not surveyed or verified on site. OpenStreetMap may be incomplete or out of date.
 - The 4.4 metre racing strip is a gameplay width, not a claim about actual path widths. Narrower background paths and stairs are visible as scenery.
-- Buildings are stylized extrusions of mapped footprints; mapped heights are used when present, otherwise an eight-metre fallback is used. Roof details, trees, race markings and the start gantry are decorative.
+- Buildings are stylized extrusions of mapped footprints; mapped heights are used when present, otherwise an eight-metre fallback is used. Window bays follow each mapped wall, and roof outlines follow the complete footprint, including recesses. Windows, trees, race markings and the start gantry are decorative. The same deterministic tree layout is used in 2D and 3D; canopies are kept inside the campus and clear of buildings, paths and mapped water.
 - Terrain is flat. Campus slopes, steps, detailed façades, gates and temporary closures are not recreated. No real-world kart access is implied.
 - Kart scale, acceleration and steering were adjusted for the narrower circuit. Building footprints and the campus boundary block the player.
 - This route has a separate local leaderboard (`valrose-kart.valrose-paths.v2`). Old circuit scores remain stored under their original key and are not compared with new times.
+
+## Rendering reference
+
+The warm ground, pale building volumes, wall-aligned window bays and muted green canopy palette take visual cues from [Tracé’s App Store screenshots](https://apps.apple.com/fr/app/trac%C3%A9-bus-tram-m%C3%A9tro/id6823936672). No Tracé assets, Mapbox tiles or IGN building data are bundled. This rendering update preserves the existing geographic dataset, heights and race route; it improves visual definition rather than geographic survey accuracy. The surrounding fictional mountains and generic château cone roofs have been removed.

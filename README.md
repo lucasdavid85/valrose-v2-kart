@@ -4,7 +4,7 @@ A self-contained **3D campus kart racer with a chase camera** for desktop and ph
 
 ## 3D racing
 
-Drive modeled karts along real mapped campus paths, past the Grand Château gardens, chemistry and mathematics buildings, and the Petit Château. Buildings use their mapped footprints. See the [route map and geographic sources](docs/campus-map.md). The default chase camera follows your kart; the **Camera** button switches to an elevated overview. A minimap shows all four racers. Desktop and touch controls, three-lap races, and local leaderboards work as before.
+Drive modeled karts along real mapped campus paths, past the Grand Château gardens, chemistry and mathematics buildings, and the Petit Château. Buildings use their mapped footprints, with wall-aligned window bays and full roof outlines. A Tracé-inspired pale map palette emphasizes the park boundary and paths, and both views share the same decorative tree layout. See the [route map and geographic sources](docs/campus-map.md). The default chase camera follows your kart; the **Camera** button cycles through a closer, north-up 3D map following the kart and a full-park overview. A minimap shows all four racers. Desktop and touch controls, three-lap races, and local leaderboards work as before.
 
 The 3D view uses WebGL. If it cannot start, the game displays a notice and uses the original 2D view. If the graphics context is interrupted during a race, the game pauses and offers the 2D view; reload to restore 3D. Trees and architecture remain stylized, and terrain is flat. The player cannot drive through mapped buildings or outside the campus boundary. Karts and handling are scaled for the narrower paths.
 
@@ -62,7 +62,7 @@ Replace `YOUR_SSH_HOST` with the same `user@hostname` or SSH config alias you no
 ## Play
 
 - **WASD / arrow keys:** accelerate, brake/reverse, and steer.
-- **Camera button:** switch between 3D chase and overhead views.
+- **Camera button:** cycle through chase, 3D map and full-park views.
 - **Space:** brake.
 - **R:** recover to the last passed checkpoint with a two-second penalty.
 - **Esc:** pause/resume. Switching tabs or leaving the window also pauses.
