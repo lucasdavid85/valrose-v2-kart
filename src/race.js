@@ -89,7 +89,7 @@ export function cornerSpeed(distance) {
   for(let d=-8;d<=64;d+=4) bend=Math.max(bend,Math.abs(angleDelta(atDistance(distance+d).angle,heading)));
   return Math.max(18,125/(1+bend*4));
 }
-/** Gentle line assistance and automatic corner braking; steering always overrides assistance. */
+/** Manual steering with automatic corner braking; no centerline attraction. */
 export function driveKart(car, input, dt) {
   const projection = nearest(car.x,car.y);
   const offroad = projection.distance > projection.width/2-2.5;
@@ -105,11 +105,6 @@ export function driveKart(car, input, dt) {
   const desired=steer*2.6*Math.min(1,Math.abs(car.speed)/30)*Math.sign(car.speed);
   car.turnRate=(car.turnRate||0)+(desired-(car.turnRate||0))*(1-Math.exp(-12*dt));
   car.angle+=car.turnRate*dt;
-  if(!steer && car.speed>4 && projection.distance<ROAD_WIDTH && Math.abs(angleDelta(car.angle,projection.angle))<Math.PI*.65) {
-    const target=atDistance(projection.s+Math.max(5,car.speed*.1));
-    const correction=angleDelta(Math.atan2(target.y-car.y,target.x-car.x),car.angle);
-    car.angle+=Math.max(-4*dt,Math.min(4*dt,correction*(1-Math.exp(-12*dt))));
-  }
   return {offroad};
 }
 

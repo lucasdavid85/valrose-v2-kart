@@ -40,17 +40,22 @@ test('race reverses the source route while keeping the same start line', async (
   assert.ok(Math.abs(first.angle-Math.atan2(target[1]-first.y,target[0]-first.x))<1e-8);
 });
 
-test('assisted driving completes three reverse laps at 30 and 60 fps without leaving the road or hitting buildings', async () => {
+test('manual driving completes three reverse laps at 30 and 60 fps with barriers', async () => {
   const { driveKart }=await import('../src/race.js');
   const { CAMPUS, nearBuilding, insidePolygon }=await import('../src/campus.js');
   for(const hz of [30,60]) {
     const car={...atDistance(-18,-5),speed:0,progress:-18,lastS:TRACK.length-18,nextGate:1};
     let finished=false;
     for(let i=0;i<600*hz;i++) {
-      driveKart(car,{up:true},1/hz);
+      // A test driver supplies actual steering inputs; the game does not steer itself.
+      const projection=nearest(car.x,car.y);
+      const aim=atDistance(projection.s+Math.max(8,car.speed*.18));
+      const error=Math.atan2(Math.sin(Math.atan2(aim.y-car.y,aim.x-car.x)-car.angle),Math.cos(Math.atan2(aim.y-car.y,aim.x-car.x)-car.angle));
+      driveKart(car,{up:true,left:error<-.035,right:error>.035},1/hz);
       car.x+=Math.cos(car.angle)*car.speed/hz;car.y+=Math.sin(car.angle)*car.speed/hz;
+      containKart(car);
       const p=nearest(car.x,car.y);
-      assert.ok(p.distance<ROAD_WIDTH/2);
+      assert.ok(p.distance<=p.width/2-KART_RADIUS+.01);
       assert.equal(nearBuilding(car.x,car.y,7),false);
       assert.ok(insidePolygon(car.x,car.y,CAMPUS.boundary));
       finished=advanceProgress(car,p,Math.abs(car.speed)/hz*1.5);
@@ -60,7 +65,7 @@ test('assisted driving completes three reverse laps at 30 and 60 fps without lea
   }
 });
 
-test('manual steering overrides assistance and braking can stop and reverse', async () => {
+test('manual steering turns both ways and braking can stop and reverse', async () => {
   const {driveKart}=await import('../src/race.js');
   const start=atDistance(100);
   const left={...start,speed:40},right={...start,speed:40};
@@ -98,4 +103,19 @@ test('road is substantially wider with gradual tapers through constrained areas'
     total+=s.len;
   }
   assert.ok(wide/total>.6);
+});
+
+
+test('accelerating away from the centerline does not steer the kart back to the middle', async () => {
+  const {driveKart}=await import('../src/race.js');
+  for(const offset of [-9,9]){
+    const car={...atDistance(30,offset),speed:40,turnRate:0};
+    const heading=car.angle;
+    for(let i=0;i<60;i++){
+      driveKart(car,{up:true},1/60);
+      car.x+=Math.cos(car.angle)*car.speed/60;car.y+=Math.sin(car.angle)*car.speed/60;
+      assert.equal(car.angle,heading);
+    }
+    assert.ok(nearest(car.x,car.y).distance>8);
+  }
 });

@@ -15,7 +15,7 @@ class EmbeddedGameTests(unittest.TestCase):
         imports = json.loads(re.search(r'<script type="importmap">(.*?)</script>', html).group(1))["imports"]
         entry = re.search(r'<script type="module" src="([^"]+)"', html).group(1)
         self.assertLess(html.index('type="importmap"'), html.index('type="module"'))
-        self.assertEqual(len(imports), 5)
+        self.assertEqual(len(imports), 7)
         for url in [entry, *imports.values()]:
             self.assertTrue(url.startswith('data:text/javascript;base64,'))
             source = base64.b64decode(url.split(',', 1)[1]).decode()

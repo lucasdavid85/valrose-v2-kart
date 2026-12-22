@@ -7,7 +7,7 @@ const $=id=>document.getElementById(id);
 const canvas=$('track'), ctx=canvas.getContext('2d');
 const keys=new Set();
 // Reversed direction and assisted handling have their own leaderboard.
-const STORAGE='valrose-kart.valrose-wide-barriers.v5';
+const STORAGE='valrose-kart.valrose-free-terrain.v6';
 let state='garage', previousState='racing', cars=[], player, elapsed=0, countdown=3.5, lastFrame=0, width=0, height=0, lastLap=0, messageUntil=0, records=[], storageAvailable=true;
 let settings={name:'Campus legend',color:'#ff704d',pace:'rookie'};
 try {const saved=JSON.parse(localStorage.getItem(STORAGE)||'[]');if(Array.isArray(saved))records=saved.filter(r=>r && typeof r.name==='string' && r.name.length<=18 && Object.hasOwn(PACES,r.pace) && Number.isFinite(r.time) && r.time>0 && Number.isInteger(r.position) && r.position>=1 && r.position<=4 && typeof r.date==='string').slice(-500);}catch{storageAvailable=false;}

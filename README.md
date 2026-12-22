@@ -4,9 +4,9 @@ A self-contained **3D campus kart racer with a chase camera** for desktop and ph
 
 ## 3D racing
 
-Drive modeled karts along real mapped campus paths, past the Grand Château gardens, chemistry and mathematics buildings, and the Petit Château. Buildings use their mapped footprints, with wall-aligned window bays and full roof outlines. A Tracé-inspired pale map palette emphasizes the park boundary and paths, and both views share the same decorative tree layout. See the [route map and geographic sources](docs/campus-map.md). The default chase camera follows your kart; the **Camera** button cycles through a closer, north-up 3D map following the kart and a full-park overview. A north-up minimap shows all four racers, the player’s heading, château footprints, the start line and a 50 m scale. Desktop and touch controls, three-lap races, and local leaderboards work as before.
+Drive modeled karts along real mapped campus paths, past the Grand Château gardens, chemistry and mathematics buildings, and the Petit Château. Buildings use their mapped footprints, with wall-aligned window bays and full roof outlines. A Tracé-inspired pale map palette emphasizes the park boundary and paths, and both views share the same decorative tree layout. See the [route map, elevation provenance and geographic sources](docs/campus-map.md). The default chase camera follows your kart; the **Camera** button cycles through a closer, north-up 3D map following the kart and a full-park overview. A north-up minimap shows all four racers, the player’s heading, château footprints, the start line and a 50 m scale. Desktop and touch controls, three-lap races, and local leaderboards work as before.
 
-The 3D view uses WebGL. If it cannot start, the game displays a notice and uses the original 2D view. If the graphics context is interrupted during a race, the game pauses and offers the 2D view; reload to restore 3D. Trees and architecture remain stylized, and terrain is flat. The player cannot drive through mapped buildings or outside the campus boundary. The road is widened to 8.8 m where space permits, with gradual tapers down to 4.4 m beside buildings. Low red-and-white barriers guide the kart back along the road without bouncing. These widths and barriers are gameplay adaptations, not real park infrastructure.
+The 3D view uses WebGL. If it cannot start, the game displays a notice and uses the original 2D view. If the graphics context is interrupted during a race, the game pauses and offers the 2D view; reload to restore 3D. Trees and architecture remain stylized. The 3D terrain uses bundled IGN RGE ALTI elevations sampled on a roughly 10 m grid; the road, karts, barriers, buildings, trees and camera follow the relief. The circuit ranges from approximately 37 m to 69 m above sea level, with no vertical exaggeration. The player cannot drive through mapped buildings or outside the campus boundary. The road is widened to 8.8 m where space permits, with gradual tapers down to 4.4 m beside buildings. Low red-and-white barriers guide the kart back along the road without bouncing. These widths and barriers are gameplay adaptations, not real park infrastructure.
 
 ## Streamlit website and cloud deployment
 
@@ -68,7 +68,7 @@ Replace `YOUR_SSH_HOST` with the same `user@hostname` or SSH config alias you no
 - **Esc:** pause/resume. Switching tabs or leaving the window also pauses.
 - **Phone:** hold GO and a steering button together; BRAKE slows and then reverses. Tap ↺ to recover (or double-tap the lap/time panel).
 
-The loop now runs in reverse from the same start line: toward the Petit Château first, then the science quarter, returning through the Grand Château gardens. Hold W / ↑ (or GO) for line assistance, and steer to override it. Steering engages smoothly and the kart slows automatically before and through tight bends. Small corners are rounded within 60 cm of the mapped path centerlines, with building and park-boundary clearance checks. Campus cruise is the default, with slower opponents; all opponents also slow for corners.
+The loop now runs in reverse from the same start line: toward the Petit Château first, then the science quarter, returning through the Grand Château gardens. Hold W / ↑ (or GO) to accelerate and use A / D or ← / → to steer. Steering is fully manual: releasing it does not pull the kart back to the middle, so you can choose your own line across the road. Steering engages smoothly and the kart slows automatically before and through tight bends. Small corners are rounded within 60 cm of the mapped path centerlines, with building and park-boundary clearance checks. Campus cruise is the default, with slower opponents; all opponents also slow for corners.
 
 Opponents are non-contact: they can pass through your kart without pushing you or reducing your speed.
 
@@ -76,7 +76,7 @@ Pick a driver name, kart color, and pace. Stay on the road: grass slows your kar
 
 ## Competition
 
-The wider, barrier-assisted campus circuit has its own leaderboard; earlier forward-loop results remain stored separately. Times from the earlier fictional circuit remain stored separately and are not compared with this route.
+The manual-steering terrain circuit has its own leaderboard; earlier forward-loop results remain stored separately. Times from the earlier fictional circuit remain stored separately and are not compared with this route.
 
 Four karts race together: one human and three AI opponents. After the human finishes, the independent AI simulation is advanced to its finish to produce complete podium times. You can view the finishing order, race again, or return to the garage.
 
@@ -96,6 +96,9 @@ streamlit_embed.py  Self-contained HTML and JavaScript module packaging
 src/race.js         Mapped circuit geometry and deterministic race rules
 src/campus-data.js  ODbL geographic database with OSM source IDs
 src/campus.js       Campus boundary, path and building geometry helpers
+src/terrain.js      Terrain interpolation and building foundation helpers
+src/elevation-data.js  Bundled IGN elevation grid (Licence Ouverte 2.0)
+scripts/fetch-elevation.py  Reproducible IGN grid download
 docs/campus-map.md  Route preview, provenance, licensing and accuracy limits
 tests/race.test.js   Geometry, lap validation, ranking and timing tests
 tests/view3d.test.js Camera framing and 3D scene/model checks
@@ -103,7 +106,7 @@ tests/campus.test.js Path alignment, footprint clearance and geographic checks
 tests/test_streamlit_embed.py  Embedded module dependency checks
 ```
 
-The game uses native ES modules, Three.js r160, WebGL, and a Canvas 2D minimap/fallback. Three.js is vendored under `src/vendor/` with its MIT license; no CDN requests are needed at runtime. Serve through HTTP rather than opening `index.html` directly. Streamlit embeds an import map containing all modules, so keep the complete `src/` directory, including `vendor/`, in the repository. The embedded 3D view requires a browser with import-map and WebGL support.
+The game uses native ES modules, Three.js r160, WebGL, and a Canvas 2D minimap/fallback. Three.js is vendored under `src/vendor/` with its MIT license; no CDN requests are needed at runtime. Serve through HTTP rather than opening `index.html` directly. Streamlit embeds an import map containing all modules, so keep the complete `src/` directory, including `vendor/`, in the repository. The embedded 3D view requires a browser with import-map and WebGL support. Elevation data is bundled locally; there are no IGN API calls during play. Terrain changes the 3D shape and kart orientation, while acceleration remains arcade-style without gravity penalties on hills.
 
 ## Validate
 
@@ -123,4 +126,4 @@ Upload `index.html`, `style.css`, and the `src/` directory to any static host (f
 
 ## Possible next steps
 
-Surveyed elevations, detailed campus façades, sound effects, a shared competition API, and real-time multiplayer can be added separately. The current version is a complete local single-player game with AI racing and turn-taking competition.
+Finer terrain sampling, detailed campus façades, sound effects, a shared competition API, and real-time multiplayer can be added separately. The current version is a complete local single-player game with AI racing and turn-taking competition.
